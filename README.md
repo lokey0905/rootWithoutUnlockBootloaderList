@@ -1,4 +1,4 @@
-# 近期被利用之「免解鎖 Bootloader 取得 Root」漏洞列表
+﻿# 近期被利用之「免解鎖 Bootloader 取得 Root」漏洞列表
 
 **語言：** 繁體中文 | [English](README.en.md)
 
@@ -301,6 +301,7 @@ GhostLock 是 Linux kernel `rtmutex` / `futex_requeue()` 路徑中的 Use-After-
 | 項目 | 狀態 |
 | --- | --- |
 | 漏洞類型 | Linux Kernel UAF / Local Privilege Escalation |
+| Android 安全性修補層級 | [2026-11-05](https://source.android.com/docs/security/bulletin/2026/2026-11-01)（Locking，High / EoP）。個別裝置是否已安裝更新，仍須核對實際韌體。 |
 | Linux exploit | 已公開 |
 | Android 實機適配 | 已公開，包含 Xiaomi 與 Samsung 特定韌體案例 |
 | 是否通用 | 否，需精準匹配 kernel、韌體、layout 與 profile |
@@ -336,6 +337,7 @@ Bad Epoll 是 Linux kernel `epoll` / `eventpoll` 子系統中的 race-condition 
 | 項目 | 狀態 |
 | --- | --- |
 | 漏洞類型 | Linux Kernel epoll UAF / Local Privilege Escalation |
+| Android 安全性修補層級 | [2026-11-05](https://source.android.com/docs/security/bulletin/2026/2026-11-01)（Fs，High / EoP）。個別裝置是否已安裝更新，仍須核對實際韌體。 |
 | Linux exploit | 已公開，kernelCTF 目標已有完整利用鏈 |
 | 受影響分支 | v6.4+，以及回補引入 commit 的 `5.15.209` ～ `5.15.221`、`6.1.175` ～ `6.1.177` |
 | Android trigger | 已公開確認可在 Pixel 10 v6.6+ 觸發 UAF |
@@ -392,7 +394,9 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 
 > 註：DirtyFrag 研究亦包含另一條 RxRPC page-cache write 路徑 `CVE-2026-43500`。本節與上述 Android 工具所指的是 XFRM / ESP 路徑的 `CVE-2026-43284`，兩者不應混為同一 CVE。
 >
-> 相關變體：Microsoft 另揭露名為 **Fragnesia** 的 DirtyFrag 變體 `CVE-2026-46300`（`net: skbuff: preserve shared-frag marker during coalescing`），同樣操控 page cache，但只走 esp / xfrm 路徑。CVE 記錄列出的修補邊界為 `5.10.257`、`5.15.208`、`6.1.174`、`6.6.141`、`6.12.91`、`6.18.33`、`7.0.10` 與 mainline `7.1`。Microsoft 表示該變體公開 exploit 已存在，但截至其更新時未觀察到野外利用。已修補 `CVE-2026-43284` 不代表也已修補 `CVE-2026-46300`。
+> 相關變體：Microsoft 另揭露名為 **Fragnesia** 的 DirtyFrag 變體 `CVE-2026-46300`（`net: skbuff: preserve shared-frag marker during coalescing`），同樣操控 page cache，但只走 esp / xfrm 路徑。CVE 記錄列出的修補邊界為 `5.10.257`、`5.15.208`、`6.1.174`、`6.6.141`、`6.12.91`、`6.18.33`、`7.0.10` 與 mainline `7.1`。`CVE-2026-43284` 與 `CVE-2026-46300` 的修補狀態須分別確認。
+>
+> **Fragnesia 的野外利用紀錄**　Microsoft 在 2026-05-14 更新中表示，當時已存在公開 exploit，但尚未觀察到野外利用。CISA 於 2026-10-28 將 `CVE-2026-46300` 列入 [已知遭利用漏洞目錄（KEV）](https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json)。這是收錄日期，無法據此推定首次利用時間，也無法將相關活動歸因於 `CVE-2026-43284` 或特定 Android 裝置。
 
 #### 1.10.1 Android 影響評估
 
@@ -406,10 +410,11 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 | 項目 | 狀態 |
 | --- | --- |
 | 漏洞類型 | Linux Kernel XFRM / ESP Page-Cache Write / Local Privilege Escalation |
+| Android 安全性修補層級 | [2026-11-05](https://source.android.com/docs/security/bulletin/2026/2026-11-01)（Networking，High / EoP）。此項涵蓋 `CVE-2026-43284`，同月公告未列 `CVE-2026-46300`。個別裝置的更新狀態須另行核對。 |
 | Linux exploit | 已公開 |
 | Android 工具鏈 | 已公開，包含 DFRoot 與 GhostSam |
 | Android 適配方式 | 需匹配實際 kernel、KMI、修補狀態與可載入模組 |
-| 野外利用證據 | Microsoft 回報有限疑似活動，但未唯一歸因至本 CVE |
+| 野外利用證據 | Microsoft 回報的疑似活動無法唯一歸因於 `CVE-2026-43284`。CISA 的 KEV 紀錄適用於另一個漏洞 `CVE-2026-46300`。 |
 | 是否直接解鎖 Bootloader | 否 |
 | 報告定位 | Kernel LPE / Temporary Root / 已公開武器化 Android 鏈 |
 
@@ -451,6 +456,7 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 | 項目 | 狀態 |
 | --- | --- |
 | 漏洞類型 | Linux Kernel POSIX CPU Timers UAF / Local Privilege Escalation |
+| Android 安全性修補層級 | [2026-11-05](https://source.android.com/docs/security/bulletin/2026/2026-11-01)（Kernel，High / EoP）。個別裝置是否已安裝更新，仍須核對實際韌體。 |
 | 官方嚴重度 | High（CVSS 7.8） |
 | Android 完整 exploit | 已公開 |
 | Android 實機適配 | 已有 Pixel 與 Xiaomi 特定 build 案例 |
@@ -477,19 +483,18 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 
 #### 1.12.1 影響版本與修補邊界
 
-以下為截至 2026-11-30 由 CVE 記錄與 stable 修補交叉確認的分支邊界。OEM 可能自行回補等效修正，因此實際判斷仍應以 exact kernel source、boot image、commit 或廠商公告為準。
+依 [Linux CNA 的 CVE-2026-98260 記錄](https://www.cve.org/CVERecord?id=CVE-2026-98260)，下表分列主線與各 stable 分支首次納入修正的版本。每個 stable 版本只適用於該列所示分支。未列出的分支仍須核對 OEM 是否已回補等效修正，並以實際核心原始碼、開機映像檔、修補提交或廠商公告為準。
 
-| Kernel 分支 | 公開整理的受影響範圍 | 已知上游修補邊界 |
+| Linux 分支 | 該分支修正前的版本範圍 | 首個納入修正的上游版本 |
 | --- | --- | --- |
-| 5.10 LTS | 至 `5.10.274` | `5.10.275` |
-| 5.15 LTS | 至 `5.15.225` | `5.15.226` |
-| 6.1 LTS | 至 `6.1.190` | `6.1.191` |
-| 5.7 ～ 5.9、5.11 ～ 5.14、5.16 ～ 5.19 等 EOL 分支 | 引入 commit 之後可能受影響 | 無上游 stable 修補；OEM kernel 須直接檢查是否回補 `acb03d388181` |
-| 6.2 ～ 6.6 | 至 `6.6.157` | `6.6.158` |
-| 6.7 ～ 6.12 | 至 `6.12.111` | `6.12.112` |
-| 6.13 ～ 6.18 | 至 `6.18.53` | `6.18.54` |
-| 7.0 ～ 7.2 | 至 `7.2.7` | `7.2.8` |
-| mainline | `< 7.3` | `7.3` |
+| stable `5.10.y` | 至 `5.10.274` | `5.10.275` |
+| stable `5.15.y` | 至 `5.15.225` | `5.15.226` |
+| stable `6.1.y` | 至 `6.1.190` | `6.1.191` |
+| stable `6.6.y` | 至 `6.6.157` | `6.6.158` |
+| stable `6.12.y` | 至 `6.12.111` | `6.12.112` |
+| stable `6.18.y` | 至 `6.18.53` | `6.18.54` |
+| stable `7.2.y` | 至 `7.2.7` | `7.2.8` |
+| 主線（mainline） | 自 `5.7` 引入，至 `7.3` 前 | `7.3` |
 
 > 注意：版本落在上述區間，只能證明可能包含受影響程式路徑，不等於該裝置已有穩定 root exploit。Android 實際可利用性仍受 OEM backport、allocator / slab 行為、KASLR、CFI、SELinux、kernel config 與 exact-build offset 影響。
 
@@ -513,6 +518,7 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 | 項目 | 狀態 |
 | --- | --- |
 | 漏洞類型 | Linux Kernel POSIX CPU Timer UAF / Local Privilege Escalation |
+| Android 安全性修補層級 | 截至 2026-12-16，Android [2026 年 11 月](https://source.android.com/docs/security/bulletin/2026/2026-11-01)與[12 月](https://source.android.com/docs/security/bulletin/2026/2026-12-01)安全公告均未明列 `CVE-2026-98260`。個別裝置是否已回補，仍須核對廠商公告與對應韌體。 |
 | Linux 完整 LPE | 已公開 |
 | Android trigger / reproducer | 已公開 |
 | Android 完整利用鏈 | 已公開，已有 OnePlus、POCO、Xiaomi 與 Samsung exact-build 工具鏈；另有研究者回報 Galaxy S26 Ultra 成功案例（`o3root` 已下架） |
@@ -542,37 +548,36 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 
 ### 1.13 漏洞 13：CVE-2026-99491（Wacom HID sibling `touch_input` UAF）
 
-`CVE-2026-99491` 是 Linux kernel Wacom HID driver 中的 Time-of-Check to Time-of-Use（TOCTOU）Use-After-Free。`wacom_intuos_pad()` 會在 interrupt context 中無鎖讀取共享的 `touch_input`；若同組的 Touch sibling device 同時被移除，`wacom_remove_shared_data()` 可能在讀取端尚未結束時清除共享指標，導致讀取端在對應的 `input_dev` 釋放後仍存取該物件。
+依 [Linux CNA 的 CVE-2026-99491 紀錄](https://www.cve.org/CVERecord?id=CVE-2026-99491)，Wacom HID 驅動程式在檢查與使用物件之間存在競態（TOCTOU），可能導致釋放後使用（Use-After-Free）。`wacom_intuos_pad()` 會在 interrupt context 中無鎖讀取共享的 `touch_input`；若同組的 Touch sibling device 同時被移除，`wacom_remove_shared_data()` 可能在讀取端尚未結束時清除共享指標，導致讀取端在對應的 `input_dev` 釋放後仍存取該物件。
 
 上游修補以 RCU 保護 `touch_input`：reader 改用 `rcu_dereference()`，writer 使用 `rcu_assign_pointer()`，移除路徑則以 `synchronize_rcu()` 等待既有 reader 結束，並補強 sibling probe / assignment 的序列化。
 
 #### 1.13.1 Android 可達性與利用鏈邊界
 
-依公開 Android 移植專案的作者記錄，在部分 kernel / SELinux policy 中，`shell` domain 可透過 `/dev/uhid` 建立虛擬 Wacom stylus / touch sibling 組合，控制裝置移除與後續 report 的時序，將此 UAF 發展為 kernel write primitive、temporary `uid 0` 或 KernelSU-family LKM late-load。
+評估 Android 裝置時，應分開記錄上游設定、出廠韌體與實測結果。僅憑 AOSP 或 GKI 的預設設定，無法判定所有出廠裝置都能重現此問題。
 
-上述專案回報的結果限於 **指定 build 上的 shell-to-kernel LPE**。本報告未獨立重現，無法據此推論一般 Android App 或所有 GKI 裝置均受相同影響。適用性評估仍需核對下列條件。
-
-- kernel 包含受影響的 Wacom HID 程式路徑，且尚未回補等效修正；
-- `CONFIG_UHID`、Wacom HID driver 與相關 input event 介面存在；
-- ADB / Shizuku 所取得的 `shell` domain 可存取 `/dev/uhid` 與利用鏈所需介面；
-- heap reclaim、結構 layout、KASLR、CFI / PAN、SELinux 與 OEM guard 條件符合該 exact build 的 profile。
+| 證據 | 能確認的範圍 |
+| --- | --- |
+| 上游設定 | [AOSP 的 SELinux 政策](https://source.android.com/docs/security/features/selinux/customize)與 [GKI 發行版本](https://source.android.com/docs/core/architecture/kernel/gki-release-builds)可作為比對基準。引用時須註明分支及版本。 |
+| 廠商韌體 | 依該版韌體的核心組態、實際安全政策與修補紀錄判讀。相同核心分支的裝置可能採用不同的回補版本。 |
+| 實測結果 | §1.13.3 收錄的案例來自專案作者或社群。本報告尚未獨立重現，也無法據此推論一般 Android 應用程式具備相同權限。 |
 
 `CVE-2026-98499` 是另一項 Wacom HID 越界讀取問題，涉及資訊洩漏。部分專案同時引用這兩個 CVE，但兩者的影響及修補紀錄應分開追蹤。單憑 `CVE-2026-98499` 的紀錄無法確認已取得 root。
 
 #### 1.13.2 影響版本與上游修補邊界
 
-Linux CNA 記錄顯示，相關變更自 Linux 主線 3.14 引入，另回補至 3.13 系列的 3.13.8。下表分列各分支首次納入上游修正的版本。採用 Linux 4.x 或 5.4 等較舊核心的 Android 裝置仍須核對廠商原始碼與回補紀錄，不能因未列於表內就判定不受影響。
+依 [Linux CNA 的 CVE-2026-99491 記錄](https://www.cve.org/CVERecord?id=CVE-2026-99491)，相關變更自 Linux 主線 `3.14` 引入，另回補至 `3.13.8`。下表分列主線與各 stable 分支首次納入修正的版本。採用 Linux 4.x 或 5.4 等較舊核心的 Android 裝置仍須核對廠商原始碼與回補紀錄，不能因未列於表內就判定不受影響。
 
-| Kernel 分支 | 公開整理的受影響範圍 | 已知上游修補邊界 |
+| Linux 分支 | 該分支修正前的版本範圍 | 首個納入修正的上游版本 |
 | --- | --- | --- |
-| 5.10 LTS | 至 `5.10.274` | `5.10.275` |
-| 5.15 LTS | 至 `5.15.225` | `5.15.226` |
-| 6.1 LTS | 至 `6.1.192` | `6.1.193` |
-| 6.6 LTS | 至 `6.6.162` | `6.6.163` |
-| 6.12 LTS | 至 `6.12.116` | `6.12.117` |
-| 6.18 LTS | 至 `6.18.60` | `6.18.61` |
-| 7.3 | 至 `7.3.1` | `7.3.2` |
-| mainline | 自 `3.14` 引入，至 `7.4-rc1` 前 | `7.4-rc1` |
+| stable `5.10.y` | 至 `5.10.274` | `5.10.275` |
+| stable `5.15.y` | 至 `5.15.225` | `5.15.226` |
+| stable `6.1.y` | 至 `6.1.192` | `6.1.193` |
+| stable `6.6.y` | 至 `6.6.162` | `6.6.163` |
+| stable `6.12.y` | 至 `6.12.116` | `6.12.117` |
+| stable `6.18.y` | 至 `6.18.60` | `6.18.61` |
+| stable `7.3.y` | 至 `7.3.1` | `7.3.2` |
+| 主線（mainline） | 自 `3.14` 引入，至 `7.4-rc1` 前 | `7.4-rc1`（候選版） |
 
 > 注意：Android OEM 可能提前回補修正，也可能保留舊版 Wacom driver；實際判斷應以 exact kernel source、boot image、修補 commit 或廠商公告為準，而不是只比較 `uname -r`。
 
@@ -594,10 +599,11 @@ Linux CNA 記錄顯示，相關變更自 Linux 主線 3.14 引入，另回補至
 | 項目 | 狀態 |
 | --- | --- |
 | 漏洞類型 | Linux Kernel Wacom HID TOCTOU UAF / Local Privilege Escalation |
+| Android 安全性修補層級 | 截至 2026-12-16，Android [2026 年 11 月](https://source.android.com/docs/security/bulletin/2026/2026-11-01)與[12 月](https://source.android.com/docs/security/bulletin/2026/2026-12-01)安全公告均未明列 `CVE-2026-99491` 或 `CVE-2026-98499`。個別裝置是否已回補，仍須核對廠商公告與對應韌體。 |
 | 公開 PoC / exploit | 已公開，包含 Android full exploit 與整合工具 |
 | 已公開 Android 起點 | 主要為 ADB / Shizuku `shell` domain，不是已證明的通用 `untrusted_app` 入口 |
-| Android 實機適配 | 上游作者回報 Linux 5.15、6.12、6.18 的特定 build 案例，本報告未獨立重現 |
-| 是否通用 | 否，需逐裝置、逐韌體、逐 kernel profile 適配 |
+| Android 案例範圍 | §1.13.3 按來源列舉特定韌體的回報，並非完整的實測清單。未註明核心版本的案例不依機型推定分支。 |
+| 是否通用 | 尚無跨裝置通用的證據。§1.13.2 的版本表記錄 Linux 上游修正，不能據此認定各分支都有 Android 實測結果。 |
 | 已確認野外利用 | 未確認 |
 | 是否直接解鎖 Bootloader | 否 |
 | 報告定位 | Kernel LPE / Temporary Root / Android 特定版本的公開移植紀錄 |
@@ -620,7 +626,9 @@ Linux CNA 記錄顯示，相關變更自 Linux 主線 3.14 引入，另回補至
 
 > **證據狀態（2026-12-16）**　兩個專案已公開說明相關功能（`Upstream documented`），另有社群實機回報（`Community reported`）。本報告尚未獨立重現各項鎖態變化，硬體根因也有待確認（`Unverified`）。
 
-Qualcomm **SM8975** 對應 [Snapdragon 8 Elite Extreme Gen 6](https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8-elite-extreme-gen-6-mobile-platform)。[Qualcomm AI Hub 的參考裝置紀錄](https://aihub.qualcomm.com/jobs/jgzql0xxg)同時列出 SM8975 與以 `Hawi.LA` 開頭的 Build ID。本文沿用兩個專案的 Hawi 名稱，僅討論 SM8975。
+Qualcomm **SM8975** 對應 [Snapdragon 8 Elite Extreme Gen 6](https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8-elite-extreme-gen-6-mobile-platform)。[Qualcomm AI Hub 的參考裝置紀錄](https://aihub.qualcomm.com/jobs/jgzql0xxg)同時列出 SM8975 與以 `Hawi.LA` 開頭的 Build ID。
+
+**平台範圍**　`gbl_root_hawi` 的[中文說明](https://github.com/cvhhji/gbl_root_hawi/blob/d9a0f4b4d864d2e7e8ecf9ffff4d281ec06c56ff/README_zh.md#L18)列出可識別的晶片平台 **SM8950** 與 **SM8975**。本節以 SM8975 的公開案例為主。平台識別清單無法證明所有機型均已實測，也無法確認兩個平台的根因、受影響韌體或修補狀態相同。
 
 本節關注的是 **Bootloader 回報的鎖態是否與實際執行的啟動驗證政策一致**。若應用程式或管理系統只依賴本機的 `locked` 標記，就可能把已修改的啟動環境誤判為原廠可信狀態。
 
@@ -628,25 +636,26 @@ Qualcomm **SM8975** 對應 [Snapdragon 8 Elite Extreme Gen 6](https://www.qualco
 
 | 來源（固定版本） | 作者記載 | 證據限制 |
 | --- | --- | --- |
-| [cvhhji/gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi/blob/d9a0f4b4d864d2e7e8ecf9ffff4d281ec06c56ff/README_zh.md) | 中文 README 明列「伪回锁」為專案功能，並說明需要既有 root、相容韌體，建議在 Bootloader 已解鎖的裝置上使用。 | 專案支援聲明無法證明原廠上鎖裝置可直接取得 root，亦未證實所有 SM8975 韌體均相容。 |
-| [XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader/blob/689a5ed201ceead5c95f2417c9d6e44ba0be98df/README.md) | 作者稱 TrustZone 對部分受信任應用程式（TA）的完整性驗證可能未拒絕已修改的映像（fail-open），並分別描述持久化解鎖及自訂 UEFI 啟動行為。 | 持久化解鎖、載入自訂元件與偽回鎖是三種不同結果。該專案的相容性記錄無法單獨證明裝置曾由解鎖轉為表面上鎖。 |
+| [cvhhji/gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi/blob/d9a0f4b4d864d2e7e8ecf9ffff4d281ec06c56ff/README_zh.md) | 中文 README 將偽回鎖列為功能。作者說明研究環境已有 root 權限，並建議使用已解鎖的裝置。 | 這項建議僅適用於該專案。文件未證明原廠上鎖裝置可直接取得 root。 |
+| [XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader/blob/689a5ed201ceead5c95f2417c9d6e44ba0be98df/README.md) | 作者分別描述啟動時的完整性驗證異常及重開機後仍保留解鎖狀態的現象。 | 兩項均為作者自述。啟動驗證結果、持久化解鎖和偽回鎖須各自核對，無法從其中一項推定其餘兩項。 |
 
 [2026-12-05 的社群貼文](https://t.me/MlgmXyysd_bibilailai/3503)所引影片在 02:05–02:35 說明裝置如何保存鎖態，以及重新開機後 Bootloader 是否採用該狀態。本節引用這段影片說明解鎖的持久性。
 
 #### 1.14.2 解鎖與偽回鎖
 
-判斷解鎖是否持久，重點在於重新開機後的實際鎖態。判斷是否為偽回鎖，則須比對裝置顯示的鎖態與實際執行的啟動驗證政策。
+判讀時應分別記錄初始權限、Bootloader 起始鎖態、實際啟動驗證結果及重新開機後的狀態。即使已確認某次開機具有臨時 root，仍須另有證據才能判定解鎖狀態或 root 權限是否持續。
 
 | 結果 | 判讀依據 | 本節目前的證據 |
 | --- | --- | --- |
-| 解鎖（unlock） | Bootloader 實際由上鎖轉為解鎖。若重開機後仍維持該狀態，才有依據稱為持久化解鎖。 | `qc-hawi-customloader` 作者描述持久化解鎖。社群影片說明其成立條件。 |
+| 啟動驗證異常 | 實際開機行為與該裝置預期的驗證政策不符。 | `qc-hawi-customloader` 作者回報驗證異常。尚缺同一裝置與韌體的獨立比對。 |
+| 持久化解鎖（persistent unlock） | Bootloader 由上鎖轉為解鎖，重新開機後仍維持解鎖狀態。 | `qc-hawi-customloader` 作者描述此結果。社群影片說明鎖態的保存方式，無法單憑影片確認 root 權限也會持續。 |
 | 偽回鎖（fake relock） | 裝置曾經解鎖，之後對外呈現已上鎖，但實際驗證行為仍不符合預期的上鎖政策。 | `gbl_root_hawi` 明列此功能。本報告尚未取得同一裝置與韌體在變更前後的獨立比對紀錄。 |
 
 #### 1.14.3 硬體歸因與修補狀態
 
 `qc-hawi-customloader` 作者將問題歸因於 TrustZone 對特定受信任應用程式的完整性驗證。TrustZone 提供硬體隔離，驗證邏輯也可能由安全韌體實作。現有證據尚無法區分根因位於晶片電路、不可更新的 ROM 或可更新的韌體，也無法判定是否必須更換硬體才能修復。
 
-`gbl_root_hawi` 說明其程式源自 Canoe。這項沿用關係不足以證明與 §1.3、§2.4 的 GBL 載入問題同源。本文尚未確認直接對應的 Qualcomm 公告、CVE 或首個修補版本，亦不套用 §2.4 的修補時程或 §3.5 的候選裝置清單。
+`gbl_root_hawi` 說明其程式源自 Canoe。程式碼沿用只能說明專案關係，兩者的驗證問題是否同源仍待確認。截至 2026-12-16，本報告尚未確認直接對應 Hawi 的 Qualcomm 公告、CVE 或首個修補版本，因此將本節與 §1.3、§2.4 的 GBL 案例分開追蹤，也不沿用 §3.5 的候選裝置清單。
 
 #### 1.14.4 硬體證明與遠端驗證
 
@@ -1140,7 +1149,7 @@ flowchart TD
 
 > 證據狀態：`Upstream documented`。研究文章提供多裝置結果與技術細節；本專案未取得完整跨機型 PoC，也未獨立重現各廠商案例。
 
-此攻擊手法不是用來取得 Android root，而是在攻擊者已具備 Android normal world root 或 kernel（EL1）控制能力後，進一步攻擊 biometric Trusted Application（TA）、AuthToken 與 KeyMint / Gatekeeper 之間的信任關係。
+DARKNAVY 在[研究原文](https://www.darknavy.org/blog/the_biometric_authtoken_heist/)中將 root 定義為具備核心層（EL1）讀寫能力，並假設研究環境可與相關的生物辨識信任應用程式（TA）互動。僅有 Android 使用者空間的 UID 0，尚不足以確認符合這項假設。研究評估的是這種條件下 AuthToken、Gatekeeper 與 KeyMint 之間的信任關係。
 
 正常情況下，即使攻擊者已取得 root，PIN 驗證與 Credential Encryption（CE）相關金鑰仍受 TEE / TrustZone 保護，不能直接從 Android normal world 讀取。DARKNAVY 的研究指出，部分廠商的 fingerprint / face TA 可能因權限檢查不足、敏感資訊記錄或記憶體安全問題，暴露原本只應存在於 secure world 的 AuthToken 簽發能力或 HMAC key。
 
@@ -1159,7 +1168,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["先取得 Android root 或 kernel control"] --> B["直接接觸裝置實際載入的 biometric TA"]
+    A["研究假設具備核心層（EL1）讀寫能力"] --> B["研究環境可與裝置的生物辨識 TA 互動"]
     B --> C{"是否存在可利用的 AuthToken 路徑"}
     C -->|"否"| D["Root 本身仍無法直接讀取或恢復 PIN"]
     C -->|"是"| E{"可取得的 primitive"}
@@ -1178,7 +1187,7 @@ flowchart TD
 
 #### 2.7.3 公開驗證與適配限制
 
-DARKNAVY 表示已檢查超過 30 台、來自 9 個廠商的 Android 裝置，並在 7 個廠商的 8 台裝置上完成 PIN recovery；其中 6 台可在 Before First Unlock（BFU）狀態下進一步完成 CE bypass，另外 2 台僅在 After First Unlock（AFU）條件下成立。
+DARKNAVY 檢查了 9 家廠商的 30 多台 Android 裝置，並在其中 7 家廠商的 **8 台 Gatekeeper 架構裝置**上確認可復原 PIN。其中 6 台在首次解鎖前（BFU）即能重現，且此時憑證加密（CE）資料的保護也失效。另 2 台僅在首次解鎖後（AFU）重現。這組實測結果不能直接外推到其他驗證架構。
 
 這些結果不代表存在跨機型通用的 PIN recovery 工具。實際利用高度依賴：
 
@@ -1196,12 +1205,12 @@ DARKNAVY 表示已檢查超過 30 台、來自 9 個廠商的 Android 裝置，�
 | 分類 | 內容 |
 | --- | --- |
 | 類型 | Post-root TEE / AuthToken Attack Surface |
-| 是否直接取得 root | 否，root / kernel control 是前置條件 |
+| 是否直接取得 root | 否。研究假設已具備核心層（EL1）讀寫能力 |
 | 主要影響 | PIN recovery、CE 資料解密風險、受驗證保護操作風險提升 |
 | 相關元件 | Biometric TA、Gatekeeper、Keymaster / KeyMint、AuthToken、TEE / TrustZone |
 | 是否通用 | 否，需依 TA、sensor、TEE、KeyMint 與韌體版本適配 |
 | 公開狀態 | 技術細節與多裝置實測結果已公開；未提供跨機型通用 exploit 工具 |
-| 報告定位 | 已取得 root 後，將「rooted phone」延伸為「decrypted phone」的後續攻擊手法 |
+| 報告定位 | 評估核心層已受控制時，特定 Gatekeeper 架構裝置的憑證與 CE 資料保護風險 |
 
 #### 2.7.5 已公開修補資訊
 
@@ -1216,13 +1225,24 @@ DARKNAVY 表示已檢查超過 30 台、來自 9 個廠商的 Android 裝置，�
 
 ### 2.8 Post-root TEE / RKP 攻擊：Keybox / 身分材料擷取與憑證簽發濫用
 
+> **社群回報的 Google RKP 部分緩解（截至 2026-12-16）**　據社群回報，憑證佈建時的 Bootloader 狀態可能影響後續 Play Integrity 判定。AOSP 已記載相關欄位，Google 是否調整判定政策及適用範圍仍待確認。詳見 [§2.8.5](#285-社群回報的-google-rkp-部分緩解)。
+
 參考專案與規格：
 
 - TEE Attestation Extraction：<https://github.com/gungnir-sanye/tee-attestation-extraction>
 - Duck ToolBox：<https://github.com/eltavine/Duck-ToolBox>
 - AOSP `IRemotelyProvisionedComponent`：<https://android.googlesource.com/platform/hardware/interfaces/+/f84593a4594c3b7e748e29d4cdd1c5434fea6e54/security/rkp/aidl/android/hardware/security/keymint/IRemotelyProvisionedComponent.aidl>
 - AOSP RKP `DeviceInfo`：<https://android.googlesource.com/platform/hardware/interfaces/+/9b13077c4c0e2a45c49fe31cfe6029a117011b8e/security/rkp/aidl/android/hardware/security/keymint/DeviceInfo.aidl>
-- AOSP `CSR_V2` CDDL：<https://android.googlesource.com/platform/hardware/interfaces/+/04d2ed4ff01dcfb62d8e6fce492d315b3749e3cc/security/rkp/aidl/android/hardware/security/keymint/generateCertificateRequestV2.cddl>
+
+**Device RKP Issuer 的版本與研究來源**
+
+| 版本 | Duck ToolBox 的實作署名 | 本報告的引用依據 |
+| --- | --- | --- |
+| Legacy V1 AIDL | 改編自 [LazyBonesLZY/rkp-v1-oracle](https://github.com/LazyBonesLZY/rkp-v1-oracle) 的 `b28480c` 版本（[MIT 授權](https://github.com/LazyBonesLZY/rkp-v1-oracle/blob/b28480c98c1256753aed140c6ff86d0336f55c45/LICENSE)）。 | [Duck ToolBox README](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/README.md#L94-L98) 與[更新紀錄](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/CHANGELOG.md#L253-L254) |
+| Native V1 | 改編自 aviraxp 在 PR #19 提交的版本。 | [Duck ToolBox README 的 Native V1 署名](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/README.md#L110-L111) |
+| V2 | [Duck ToolBox README（`db43a2d`）](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/README.md#L90-L122) 未指明 V2 的外部改編來源。 | [AOSP `CSR_V2` CDDL](https://android.googlesource.com/platform/hardware/interfaces/+/04d2ed4ff01dcfb62d8e6fce492d315b3749e3cc/security/rkp/aidl/android/hardware/security/keymint/generateCertificateRequestV2.cddl) 定義資料格式。[看雪的 QTI KeyMint CSR 分析](https://bbs.kanxue.com/thread-293244.htm)提供研究背景，無法據此確認 Duck ToolBox 的程式碼來源。 |
+
+§2.8.1 的 `CSR_V2` 說明與 §2.8.2 流程圖中的對應分支僅適用於 V2。§2.8.5 的社群回報尚不足以判定哪些版本受到影響。
 
 > 證據狀態：AOSP 介面與欄位為 `Upstream documented`；第三方擷取／簽發路徑為 `Upstream documented` 或 `Community reported`，本專案未逐裝置獨立重現。
 
@@ -1230,12 +1250,12 @@ DARKNAVY 表示已檢查超過 30 台、來自 9 個廠商的 Android 裝置，�
 
 #### 2.8.1 兩種不同的公開路徑
 
-| 路徑 | Bootloader 鎖態需求 | 前置條件與作用面 | 可能產物 | 目前公開證據 |
+| 路徑 | 公開案例記載的 Bootloader 鎖態 | 前置條件與作用面 | 可能產物 | 證據範圍 |
 | --- | --- | --- | --- | --- |
-| 裝置特定 TEE / KeyMint 擷取 | **不要求實體上鎖。** Nothing Phone (2a) 與 Redmi Note 11T Pro 的公開研究流程明示從解鎖狀態建立研究環境；原廠 locked 狀態通常反而會阻止載入修改後的 LK / TEE / TA，除非另有啟動鏈漏洞提供等效控制 | 已建立可控制的 boot-chain / TEE 研究環境，並使用與裝置、TA、槽位及韌體完全匹配的診斷 patch | 既有 Keybox、RKP seed / CDI 衍生身分材料、憑證鏈 | `tee-attestation-extraction` 整理 Nothing Phone (2a)、Redmi Note 11T Pro、Redmi K70E 三條裝置路線；公開副本已去敏，且專案明示未逐項人工獨立重現 |
-| Qualcomm KeyMint CSR 簽發濫用 | **TA 呼叫本身不要求上鎖或重新上鎖。** 已有 root 且能直連 TA 即可嘗試；公開成功案例未交代測試機的實際鎖態，因此不能據此宣稱 unlocked 狀態必然獲得 Google 簽發 | 已有 root，且可呼叫特定 QTI KeyMint TA 私有介面；目標 TA 必須確實存在 `MacedPublicKey` MAC / 來源驗證缺口 | 由 normal world 軟體私鑰配對的 RKP certificate chain / `keybox.xml` | 公開分析文章主張特定 QTI KeyMint 可完成簽發；Duck ToolBox 已實作 Device RKP Issuer，但其 README 的 OnePlus PJX110 測試回傳 TA `-18` 且未簽發 Keybox，仍需逐裝置獨立驗證 |
+| 裝置特定 TEE / KeyMint 擷取 | Nothing Phone (2a) 與 Redmi Note 11T Pro 的研究環境採用已解鎖的裝置。 | 已建立可控制的 boot-chain / TEE 研究環境，並使用與裝置、TA、槽位及韌體完全匹配的診斷 patch | 既有 Keybox、RKP seed / CDI 衍生身分材料、憑證鏈 | `tee-attestation-extraction` 另收錄 Redmi K70E。這兩個案例的鎖態紀錄僅代表各自的測試環境，無法據此推定其他機型或韌體的必要條件。 |
+| Qualcomm KeyMint CSR 簽發濫用 | 公開分析記載建立 CSR 時未變更鎖態，未交代成功案例的初始鎖態或簽發當下的鎖態。 | 已有 root，且可呼叫特定 QTI KeyMint TA 私有介面；目標 TA 必須確實存在 `MacedPublicKey` MAC / 來源驗證缺口 | 由 normal world 軟體私鑰配對的 RKP certificate chain / `keybox.xml` | [Duck ToolBox 的 OnePlus PJX110 紀錄](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/README.md#L134-L137)顯示測試未取得憑證。§2.8.5 的 OnePlus Pad 2 Pro 回報來自不同裝置，兩者無法用來比較上鎖與解鎖的影響。 |
 
-兩條路徑都不應描述為「必須先將 Bootloader 上鎖」。需要分開判斷三件事：第一，本機是否能載入研究元件或呼叫 TA；第二，Google RKP 後端是否接受並簽發；第三，所得材料能否在後續 Key Attestation / Play Integrity 情境中使用。AOSP 的 RKP `DeviceInfo` 明確包含 `bootloader_state`、`vb_state` 與 `vbmeta_digest`，所以 unlocked 不會自動阻止本機擷取或 TA 呼叫，但仍可能影響後端判斷與產物的實際價值。Fake lock 也只能視為可能改變狀態呈現的另一階段，不能直接等同於 RKP 後端必然接受。
+[AOSP `DeviceInfo` 規格](https://android.googlesource.com/platform/hardware/interfaces/+/9b13077c4c0e2a45c49fe31cfe6029a117011b8e/security/rkp/aidl/android/hardware/security/keymint/DeviceInfo.aidl)中的 `bootloader_state`、`vb_state` 和 `vbmeta_digest` 在第 1 版為選填，第 2、3 版為必填。這些版號指 `DeviceInfo` 資料格式，不能直接對應 Duck ToolBox 的 V1、V2 實作名稱。欄位規格只說明裝置回報的資訊，無法據此判斷本機權限要求或 Google 的簽發政策。
 
 第二條路徑不是把既有 `CDI_Leaf` 或硬體私鑰直接「導出」。其風險在於 normal world 先產生可攜出的 P-256 私鑰，再要求受影響 KeyMint TA 為對應公鑰建立 `CSR_V2`；若裝置端驗證與 Google RKP 後端都接受，最後可能得到一組「憑證鏈有效、私鑰卻位於 normal world」的可移植 attestation 身分。
 
@@ -1245,9 +1265,9 @@ DARKNAVY 表示已檢查超過 30 台、來自 9 個廠商的 Android 裝置，�
 flowchart TD
     A["已取得 root、kernel 或 boot-chain 控制"] --> B{"目標裝置存在何種可達路徑"}
 
-    B -->|"裝置特定 TEE 擷取"| C{"已解鎖，或漏洞可提供等效 boot-chain 載入控制嗎"}
-    C -->|"否"| C0["停止：原廠 locked 驗證阻止載入修改後 LK / TEE / TA"]
-    C -->|"是"| D["建立與 TA、槽位、韌體及映像 hash 匹配的研究環境"]
+    B -->|"裝置特定 TEE 擷取"| C{"是否有該機型和韌體的研究環境紀錄"}
+    C -->|"否"| C0["前置條件與鎖態未確認"]
+    C -->|"是"| D["僅按該案記載的環境評估"]
     D --> E{"是否取得可驗證的既有 attestation 材料"}
     E -->|"否"| E0["停止：不可把日誌、模擬資料或單次成功啟動視為 Keybox / RKP seed"]
     E -->|"是"| F["驗證格式、私鑰與憑證公鑰、CSR 身分及證書鏈關係"]
@@ -1255,18 +1275,18 @@ flowchart TD
     G -->|"既有 Factory Keybox"| P1["既有私鑰與憑證鏈外流"]
     G -->|"RKP / CDI 衍生身分"| M["以同輪 DICE 與 DeviceInfo 建立 CSR"]
 
-    B -->|"Qualcomm KeyMint CSR 路徑"| H["已有 root 且可直連 QTI KeyMint TA；不要求改變鎖態"]
+    B -->|"Qualcomm KeyMint CSR 路徑"| H["公開案例未交代簽發時的 Bootloader 鎖態"]
     H --> I["在 normal world 產生可匯出的 P-256 keypair"]
     I --> J["將公鑰交由 QTI KeyMint TA 建立 CSR_V2"]
     J --> K{"TA 是否正確驗證 MAC 與金鑰來源"}
     K -->|"是"| K0["拒絕非安全硬體來源金鑰，路徑停止"]
     K -->|"否"| L["TA 對攻擊者控制的公鑰建立有效 CSR"]
 
-    M --> N["CSR 攜帶 DICE 與 DeviceInfo，包括 bootloader_state / vb_state / vbmeta_digest"]
+    M --> N["CSR 中的 DeviceInfo 依格式版本記載裝置狀態"]
     L --> N
     N --> O{"Google RKP 後端是否接受並簽發"}
     O -->|"否"| O0["只有本機產物，沒有可用的 RKP 憑證鏈"]
-    O -->|"是"| P2["取得與 normal-world 私鑰配對的 RKP 憑證鏈 / Keybox"]
+    O -->|"是"| P2["取得 RKP 憑證鏈，憑證可能記錄佈建時的 Verified Boot 狀態"]
 
     P1 --> Q["進入後續 attestation 身分使用階段"]
     P2 --> Q
@@ -1275,16 +1295,16 @@ flowchart TD
     R -->|"是"| T["遠端服務可能錯判裝置仍具可信硬體身分"]
 ```
 
-此圖刻意保留鎖態、材料類型與後端簽發的不同關卡。取得 root 只代表具備研究或呼叫條件，並不自動代表能讀出 TEE 祕密；unlocked 也不等於 Google 一定拒絕或接受。能否本機執行、能否取得 Google 簽發，以及憑證能否通過後續遠端驗證，必須分別記錄。
+判讀案例時，應分別記錄裝置端觀察、Google RKP 是否簽發憑證，以及遠端服務的驗證結果。即使本機顯示已上鎖，仍須另行確認後兩項。
 
 #### 2.8.3 證據與影響邊界
 
-- `tee-attestation-extraction` 的 Nothing Phone (2a) 與 Redmi Note 11T Pro 公開流程明示使用 Bootloader 解鎖狀態；這支持「擷取本身不要求上鎖」，但不能外推為任意 unlocked 裝置都可擷取。
+- 對於已記載的 Bootloader 狀態，應區分建立研究環境、憑證佈建與後續驗證三個時間點。缺少紀錄的時間點一律標為未知。
 - `tee-attestation-extraction` 的公開副本是去敏後的研究檔案，明示內容由 AI 根據既有工程資料整理，未逐項人工執行、獨立重現或簽字確認；真實 Keybox、seed、私鑰與裝置唯一材料不在公開內容中。
-- QTI CSR oracle 公開文章明示 CSR 生成不修改 Bootloader 鎖態；文章的成功案例未揭露執行時鎖態，因此目前只能確認「呼叫不以重新上鎖為必要動作」，不能確認 unlocked 與 locked 在 Google RKP 後端具有相同結果。
+- 建立 CSR 時未改變鎖態，僅能說明該步驟沒有切換狀態。未提供相同裝置與韌體在兩種鎖態下的對照結果，無法判定鎖態是否影響簽發。
 - Duck ToolBox 的 TEE Attestation Extractor 目前負責離線解析、配對與驗證既有 capture，不包含取得裝置 capture 或製作韌體 patch 的能力。
 - Duck Device RKP Issuer 實作的是「以裝置 KeyMint 為軟體產生公鑰建立 CSR」的路徑，不等於導出 HUK、UDS、`CDI_Leaf`、RPMB key、AVB / Secure Boot 私鑰或 StrongBox / eSE 祕密。
-- 取得 `keybox.xml`、私鑰與憑證鏈不保證能通過 Play Integrity `STRONG_INTEGRITY`。實際結果仍取決於憑證有效期、撤銷狀態、後端政策、裝置屬性一致性與注入 / 使用環境。
+- 取得 `keybox.xml`、私鑰與憑證鏈不保證能取得 Play Integrity 的 `MEETS_STRONG_INTEGRITY` 判定。憑證效期、撤銷狀態與遠端服務的判定結果應分別記錄。
 - 此攻擊面高度依賴 SoC、TEE OS、KeyMint TA 版本、OEM 韌體與後端行為，不應推論所有 Qualcomm、MediaTek 或 Android 裝置皆受影響。
 
 #### 2.8.4 風險定位
@@ -1299,9 +1319,21 @@ flowchart TD
 | 與 2.2 的差異 | 2.2 是傳輸與伺服器驗證繞過；2.8 是裝置端信任材料或簽發邊界受損 |
 | 報告定位 | 取得高權限後，將裝置控制擴大為遠端硬體身分與 attestation 信任風險 |
 
-補充分析：
+#### 2.8.5 社群回報的 Google RKP 部分緩解
 
-- QTI KeyMint CSR 簽發路徑公開分析：<https://bbs.kanxue.com/thread-293244.htm>
+以下為同一頻道的連續回報（`Community reported`）。日期採臺北時間（UTC+8），代表發文日期。這些貼文無法確認 Google 是否變更政策或何時生效。
+
+| 發文日期 | 內容與證據範圍 |
+| --- | --- |
+| 2026-10-17 | [第 3462 則所屬相簿](https://t.me/MlgmXyysd_bibilailai/3462)（[單張附圖](https://t.me/MlgmXyysd_bibilailai/3462?single)）回報 OnePlus Pad 2 Pro 成功取得 RKP 憑證。這與 §2.8.1 的 OnePlus PJX110 測試分屬不同裝置，不能用來比較修補前後的效果。 |
+| 2026-12-10 | [第 3513 則](https://t.me/MlgmXyysd_bibilailai/3513)稱 Google RKP 會在憑證中記錄裝置回報的 `vb_state`，並將 `orange` 與未取得 `MEETS_STRONG_INTEGRITY` 的結果連結起來。作者同時認為，僅靠伺服器端的調整仍無法消除所有裝置端信任風險（`Community reported`）。 |
+| 2026-12-11 | [第 3514 則](https://t.me/MlgmXyysd_bibilailai/3514)補充 AOSP 的欄位定義，未提供另一組實機測試結果。 |
+
+**官方規格（`Upstream documented`）**　[AOSP 憑證佈建資訊擴充欄位](https://source.android.com/docs/security/features/keystore/attestation?hl=en#provisioninginfo_extension_schema)（OID `1.3.6.1.4.1.11129.2.1.30`）將 CBOR 鍵 `8` 定義為選填的 `vb_state`。`orange` 表示裝置在**憑證佈建時**回報 Bootloader 已解鎖。裝置可能快取憑證，因此這個值可能與日後 Key Attestation 回報的開機狀態不同。
+
+依 [Google Play Integrity 判定條件](https://developer.android.com/google/play/integrity/verdicts)，Android 13 以上裝置要取得 `MEETS_STRONG_INTEGRITY`，須符合 `MEETS_DEVICE_INTEGRITY`，且所有分割區（含 Android 系統與 vendor 分割區）都須在過去一年內取得安全性更新。
+
+**尚待確認（`Unverified`）**　本報告尚未獨立重現上述判定結果。佈建時的開機狀態無法證明裝置在執行期間是否曾取得臨時 root。公開資料也不足以確認 Google 是否單憑 `vb_state` 作出判定，或推論所有解鎖裝置都會遭拒簽、既有憑證已撤銷，或裝置端 KeyMint TA 已修補。
 
 ## 3. 裝置受影響清單
 
@@ -1348,7 +1380,7 @@ flowchart TD
 | marble    | Redmi Note 12 Turbo / POCO F5     | Snapdragon 7+ Gen 2   | Android 15 | 2026-05-01 | CVE-2025-21479 | Verified / Tested | 安全補丁晚於 Qualcomm 2025-06 修補仍可重現 |
 | sapphiren | Redmi Note 13 NFC                 | Snapdragon 685        | Android 15 | 2026-01-01 | ABL Cmdline Injection | Verified / Tested | |
 | creek     | Redmi 15 / POCO M7                | Snapdragon 685        | Android 15 | 2026-01-01 | ABL Cmdline Injection | Verified / Tested | |
-| spring    | Redmi 15R 5G/Redmi 15 5G/M7 Plus/M8s 5G/POCO M7 Plus 5G | Snapdragon 6s Gen 3 | Android 15 | 2025-09-01 | ABL Cmdline Injection | Verified / Tested | 黑屏無畫面 |
+| spring    | REDMI Note 15R / Redmi 15 5G / POCO M7 Plus 5G / POCO M8s 5G | Snapdragon 6s Gen 3 | Android 15 | 2025-09-01 | ABL Cmdline Injection | Verified / Tested | 黑屏無畫面 |
 | kunzite   | Redmi Note 15 5G                  | Snapdragon 6 Gen 3    | Android 15 | 2026-02-01 | ABL Cmdline Injection | Verified / Tested | 黑屏無畫面；2026-02-01 安全補丁仍可利用 |
 | ingres    | Redmi K50 Gaming / POCO F4 GT     | Snapdragon 8 Gen 1    | Android 14 | 2025-04-01 | CVE-2025-21479 | Tested - Not reproduced | |
 | diting    | Redmi K50 Ultra / Xiaomi 12T Pro  | Snapdragon 8+ Gen 1   | Android 15 | 2025-05-01 | CVE-2025-21479 | Verified / Tested | |
@@ -1407,7 +1439,7 @@ flowchart TD
 | `light` | POCO M4 5G / Redmi 10 5G / Redmi 11 Prime 5G / Redmi Note 11E / 11R | `CONFIG_SPOOF_SUPPORT` + board lock-state hook |
 | `merlin` | Redmi 10X 4G / Redmi Note 9 | `CONFIG_SPOOF_SUPPORT` + board lock-state hook |
 | `pissarro` | Redmi Note 11 Pro+ 5G | `CONFIG_SPOOF_SUPPORT` + board lock-state hook |
-| `rosemary` | Redmi 10S / POCO M5s | `CONFIG_SPOOF_SUPPORT` + board lock-state hook |
+| `rosemary` | Redmi Note 10S / POCO M5s | `CONFIG_SPOOF_SUPPORT` + board lock-state hook |
 | `ruby` | Redmi Note 12 Pro / Pro+ / Discovery 5G / Pro+ 5G | `CONFIG_SPOOF_SUPPORT` + board lock-state hook |
 
 > 核對備註：

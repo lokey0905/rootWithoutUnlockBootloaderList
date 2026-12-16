@@ -82,14 +82,14 @@ This table is an index. See the matching section in the [canonical report](READM
 | 1.4 | oppo-mtk-fastboot-unlock | MediaTek / OPlus Preloader and LK workflow | Can expose fastboot or alter the unlock path on explicitly supported firmware | `Upstream documented` |
 | 1.5 | fenrir / kaeru | MediaTek secure-boot-chain control and lock-state spoofing | `fenrir` targets an unverified `bl2_ext` path; `kaeru` injects device-specific LK payloads | `Upstream documented` / `Reverse-engineered` |
 | 1.6 | CVE-2022-0847, Dirty Pipe | Linux kernel local privilege escalation | Historical Android temporary-root case; exact kernel and mitigation conditions apply | `Upstream documented` |
-| 1.7 | CVE-2026-43499, GhostLock | Linux futex / rtmutex use-after-free | Present since v2.6.39, so 5.10, 5.15, 6.1, 6.6, and 6.12 Android kernels are candidates; Android arm64 adaptation frameworks and exact-firmware profiles are public | `Upstream documented`; public Android device adaptations exist |
-| 1.8 | CVE-2026-46242, Bad Epoll | Linux epoll / eventpoll race and use-after-free | Introduced in v6.4 and backported into stable 5.15.209-5.15.221 and 6.1.175-6.1.177; affected 5.15 / 6.1 / 6.6 / 6.12 kernels require patch-state review; a general Android root chain is not confirmed here | `Potentially affected` / `Unverified` for most Android devices |
+| 1.7 | CVE-2026-43499, GhostLock | Linux futex / rtmutex use-after-free | Present since v2.6.39, so 5.10, 5.15, 6.1, 6.6, and 6.12 Android kernels are candidates; Android arm64 adaptation frameworks and exact-firmware profiles are public | `Upstream documented`. Android SPL `2026-11-05` (Locking, High EoP). Public Android device adaptations exist. |
+| 1.8 | CVE-2026-46242, Bad Epoll | Linux epoll / eventpoll race and use-after-free | Introduced in v6.4 and backported into stable 5.15.209-5.15.221 and 6.1.175-6.1.177; affected 5.15 / 6.1 / 6.6 / 6.12 kernels require patch-state review; a general Android root chain is not confirmed here | Android SPL `2026-11-05` (Fs, High EoP). `Potentially affected` / `Unverified` for most Android devices. |
 | 1.9 | CVE-2026-21385 | Qualcomm Display / Graphics memory corruption | Android and Qualcomm bulletins document the issue; no complete public Android root PoC is confirmed here | `Upstream documented` |
-| 1.10 | CVE-2026-43284, DirtyFrag | Linux XFRM / ESP page-cache write | Public Android-oriented chains and KMI-specific tooling exist; the related Fragnesia variant (CVE-2026-46300) has separate fixes | `Upstream documented`; support remains KMI and firmware specific |
-| 1.11 | CVE-2026-64560 | POSIX CPU timer non-leader exec use-after-free | Public Xiaomi-oriented ports show active N-day adaptation; shares the introducing commit with CVE-2026-98260 but is a separate bug with separate fixes | `Upstream documented`; confirmed in-the-wild use is not established here |
-| 1.12 | CVE-2026-98260 | POSIX CPU timer cleanup use-after-free after non-leader `exec()` | Public Linux LPE and Android exact-build root / KernelSU chains now exist; upstream fixes now cover 5.10, 5.15, and 6.1 LTS | `Upstream documented`; public Android exploitation is profile and firmware specific |
-| 1.13 | CVE-2026-99491 | Linux Wacom HID sibling `touch_input` TOCTOU use-after-free | Project authors report shell-to-kernel privilege escalation on specific Android builds running Linux 5.15, 6.12, or 6.18. Some reports also cite CVE-2026-98499, a separate information disclosure issue | `Upstream documented`; exact-device results are not independently reproduced here |
-| 1.14 | Qualcomm SM8975 / Hawi | Boot-chain verification flaw and fake relocking | The reported lock state may differ from the boot policy the device enforces | `Upstream documented` features and `Community reported` device observations. Independent reproduction and hardware attribution remain `Unverified` |
+| 1.10 | CVE-2026-43284, DirtyFrag | Linux XFRM / ESP page-cache write | Public Android-oriented chains and KMI-specific tooling exist; the related Fragnesia variant (CVE-2026-46300) has separate fixes | `Upstream documented`. Android SPL `2026-11-05` covers CVE-2026-43284 (Networking, High EoP). CISA added CVE-2026-46300 to KEV on 2026-10-28. |
+| 1.11 | CVE-2026-64560 | POSIX CPU timer non-leader exec use-after-free | Public Xiaomi-oriented ports show active N-day adaptation; shares the introducing commit with CVE-2026-98260 but is a separate bug with separate fixes | `Upstream documented`. Android SPL `2026-11-05` (Kernel, High EoP). In-the-wild use remains unconfirmed here. |
+| 1.12 | CVE-2026-98260 | POSIX CPU timer cleanup use-after-free after non-leader `exec()` | Public Linux LPE and Android exact-build root / KernelSU chains now exist. The mainline fix shipped in Linux `7.3`. See the table below for stable backports. | `Upstream documented`. Device reports are build-specific. The November and December 2026 Android bulletins do not list this CVE. |
+| 1.13 | CVE-2026-99491 | Linux Wacom HID use-after-free caused by a TOCTOU race | Project authors describe specific Android builds. CVE-2026-98499 is a separate information disclosure issue. | The maintainer has not independently reproduced these reports. The November and December 2026 Android bulletins list neither CVE. |
+| 1.14 | Qualcomm Hawi | Boot verification, persistent unlocking, and fake relocking | The project identifies both SM8950 and SM8975 platforms. The case discussion focuses on SM8975. | `Upstream documented` features and `Community reported` observations. Hardware attribution and independent reproduction remain `Unverified`. |
 
 ### 1.1 CVE-2025-21479 references
 
@@ -138,9 +138,12 @@ The canonical report contains an independently written factual snapshot dated 20
 - [Root-My-Galaxy](https://github.com/BuSung-dev/Root-My-Galaxy)
 - [Bad Epoll](https://github.com/J-jaeyoung/bad-epoll)
 - [Android Security Bulletin, March 2026](https://source.android.com/docs/security/bulletin/2026/2026-03-01)
+- The [November 2026 Android Security Bulletin](https://source.android.com/docs/security/bulletin/2026/2026-11-01) lists the kernel fixes for sections 1.7, 1.8, 1.10 (CVE-2026-43284) and 1.11 under the 2026-11-05 security patch level (SPL). Check the installed firmware separately to confirm a device received the update.
 - [DFRoot](https://github.com/diabl0w/DFRoot)
 - [GhostSam](https://github.com/snothin/GhostSam)
 - [Fragnesia, CVE-2026-46300](https://www.cve.org/CVERecord?id=CVE-2026-46300)
+- [Microsoft’s May 14, 2026 update](https://www.microsoft.com/en-us/security/blog/2026/05/08/active-attack-dirty-frag-linux-vulnerability-expands-post-compromise-risk/) reported no observed exploitation of Fragnesia at that time. Its separate telemetry on possible DirtyFrag or Copy Fail activity did not identify CVE-2026-43284 conclusively.
+- CISA added Fragnesia (CVE-2026-46300) to its [Known Exploited Vulnerabilities catalog](https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json) on 2026-10-28. The entry does not establish when exploitation began or confirm exploitation of CVE-2026-43284 or any specific Android device. The November Android bulletin does not list CVE-2026-46300.
 - [CVE-2026-64560 analysis](https://nebusec.ai/buglist/CVE-2026-64560/)
 - [InfinityCore original CVE-2026-98260 research](https://github.com/V4bel/InfinityCore)
 - [CVE-2026-98260 trigger and branch analysis](https://github.com/villager1314/CVE-2026-98260-Analysis)
@@ -159,23 +162,56 @@ The canonical report contains an independently written factual snapshot dated 20
 - [CVE-2026-99491 YLP-W00 port](https://github.com/Aoki-Shinshi/CVE-2026-99491-FANXIAOCHAO)
 - [uhidroot combined CVE-2026-99491 / CVE-2026-98499 tool](https://github.com/aapplle/uhidroot)
 
-For CVE-2026-98260, a vulnerable version range indicates that the affected code path may be present; it does not prove that a generic Android exploit works on every GKI device. Upstream stable fixes are now available for 5.10.275, 5.15.226, 6.1.191, 6.6.158, 6.12.112, 6.18.54, and 7.2.8. OEM backports, allocator behavior, mitigations, and exact-build offsets remain decisive. Public projects such as `Shark`, the Xiaomi 17 Pro Max chain, and `SamTimer` document exact-build current-boot root and KernelSU chains, while the original researcher reports a Galaxy S26 Ultra `untrusted_app`-to-root result whose Android exploit source has not yet been released. The previously cited `o3root` repository and its owner account returned 404 on 2026-11-30 and are no longer treated as an available public implementation.
+**Android security patch levels (§§1.12–1.13)**
 
-Linux introduced the change associated with CVE-2026-99491 in mainline 3.14 and backported it to 3.13.8. The first fixed stable releases are 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61, and 7.3.2. The mainline fix first appeared in 7.4-rc1. Vendor kernels may include earlier backports. The Android results come from project authors and apply to the specific builds they describe. This report has not independently reproduced those results or confirmed a general path from an ordinary Android app to root. CVE-2026-98499 is a separate Wacom HID out-of-bounds read with its own patch history.
+As of 2026-12-16, neither the [November 2026](https://source.android.com/docs/security/bulletin/2026/2026-11-01) nor the [December 2026](https://source.android.com/docs/security/bulletin/2026/2026-12-01) Android Security Bulletin explicitly lists CVE-2026-98260, CVE-2026-99491, or CVE-2026-98499. These bulletins alone cannot establish whether a vendor has backported a fix to a particular build. Check the vendor advisory and firmware record for that build.
+
+**Upstream Linux fixes**
+
+The Linux CNA records for [CVE-2026-98260](https://www.cve.org/CVERecord?id=CVE-2026-98260) and [CVE-2026-99491](https://www.cve.org/CVERecord?id=CVE-2026-99491) list the first releases containing each fix by branch. A dash means the record lists no separate stable fix for that branch. Check the vendor's source or advisory for OEM backports.
+
+| Linux branch | CVE-2026-98260 | CVE-2026-99491 |
+| --- | --- | --- |
+| Stable `5.10.y` | `5.10.275` | `5.10.275` |
+| Stable `5.15.y` | `5.15.226` | `5.15.226` |
+| Stable `6.1.y` | `6.1.191` | `6.1.193` |
+| Stable `6.6.y` | `6.6.158` | `6.6.163` |
+| Stable `6.12.y` | `6.12.112` | `6.12.117` |
+| Stable `6.18.y` | `6.18.54` | `6.18.61` |
+| Stable `7.2.y` | `7.2.8` | — |
+| Stable `7.3.y` | — | `7.3.2` |
+| Mainline | `7.3` | `7.4-rc1` |
+
+For CVE-2026-98260, a vulnerable version range indicates that the affected code path may be present; it does not prove that a generic Android exploit works on every GKI device. OEM backports, allocator behavior, mitigations, and exact-build offsets remain decisive. Public projects such as `Shark`, the Xiaomi 17 Pro Max chain, and `SamTimer` document exact-build current-boot root and KernelSU chains, while the original researcher reports a Galaxy S26 Ultra `untrusted_app`-to-root result whose Android exploit source has not yet been released. The previously cited `o3root` repository and its owner account returned 404 on 2026-11-30 and are no longer treated as an available public implementation.
+
+The [Linux CNA record for CVE-2026-99491](https://www.cve.org/CVERecord?id=CVE-2026-99491) describes a time-of-check to time-of-use (TOCTOU) race involving concurrent removal and access. Linux introduced the affected change in mainline 3.14 and backported it to 3.13.8. The mainline fix first appeared in `7.4-rc1`. CVE-2026-98499 is a separate Wacom HID out-of-bounds read with its own patch history.
+
+**Android evidence for §1.13**
+
+- [AOSP SELinux policy](https://source.android.com/docs/security/features/selinux/customize) and [GKI release builds](https://source.android.com/docs/core/architecture/kernel/gki-release-builds) provide version-specific baselines. Defaults alone cannot establish reproducibility on a shipping device.
+- Vendor kernel configurations, security policies, and backports can differ even within a single kernel branch.
+- The cases in [§1.13.3 of the Chinese report](README.md#1133-android-公開利用狀態) are examples from project authors and community sources. The maintainer has not independently reproduced them or established equivalent access for ordinary apps. A device name alone cannot establish its kernel version. The Linux table above records the first fixed releases on each branch. It does not document Android test coverage.
 
 ### 1.14 Qualcomm SM8975 / Hawi boot-chain verification flaw and fake relocking (gbl_root_hawi / qc-hawi-customloader)
 
-[Qualcomm AI Hub](https://aihub.qualcomm.com/jobs/jgzql0xxg) identifies SM8975 as the Snapdragon 8 Elite Extreme Gen 6 and lists a reference build with the `Hawi.LA` prefix. The [Chinese README for gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi/blob/d9a0f4b4d864d2e7e8ecf9ffff4d281ec06c56ff/README_zh.md) explicitly describes fake relocking. It requires existing root access and recommends an unlocked bootloader. [qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader/blob/689a5ed201ceead5c95f2417c9d6e44ba0be98df/README.md) reports a possible TrustZone verification failure affecting certain trusted applications. Its descriptions of persistent unlocking and custom UEFI behavior do not independently establish fake relocking.
+[Qualcomm AI Hub](https://aihub.qualcomm.com/jobs/jgzql0xxg) identifies SM8975 as the Snapdragon 8 Elite Extreme Gen 6 and lists a reference build with the `Hawi.LA` prefix. The [Chinese README for gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi/blob/d9a0f4b4d864d2e7e8ecf9ffff4d281ec06c56ff/README_zh.md#L18) names **SM8950** and **SM8975** as platforms the project recognizes. This section focuses on SM8975 reports. Platform identification does not establish that every device has been tested or that the two platforms share a root cause, affected firmware range, or patch status.
 
-The video linked in the [December 5 community post](https://t.me/MlgmXyysd_bibilailai/3503) discusses whether an unlocked bootloader stays unlocked after a reboot (02:05–02:35). *Fake relocking* describes a previously unlocked device that appears locked again while its boot policy still differs from the expected locked policy.
+| Source | What the authors report | Evidence limits |
+| --- | --- | --- |
+| `gbl_root_hawi` | The authors describe fake relocking in an environment with existing root access and recommend an unlocked device for their project. | That recommendation applies to this project only. It does not establish that a factory-locked device can obtain root directly. |
+| [qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader/blob/689a5ed201ceead5c95f2417c9d6e44ba0be98df/README.md) | The authors describe a boot verification anomaly and separately report an unlocked state that persists across reboots. | The maintainer has not independently reproduced these observations. Neither result alone establishes fake relocking. |
+
+The video linked in the [December 5 community post](https://t.me/MlgmXyysd_bibilailai/3503) discusses whether an unlocked bootloader stays unlocked after a reboot (02:05–02:35). Persistent unlocking concerns the bootloader state. It does not establish that temporary root access also persists. *Fake relocking* describes a previously unlocked device that appears locked again while its boot policy still differs from the expected locked policy.
 
 [Android permits a user-configured root of trust on supported devices](https://source.android.com/docs/security/features/verifiedboot/device-state), so a different signing key alone does not establish spoofing. Evaluate the [attested boot state and key](https://source.android.com/docs/security/features/keystore/attestation) against the expected device policy.
 
-As of 2026-12-16, the maintainer has not independently reproduced the reported lock-state changes or confirmed a corresponding vendor advisory, CVE, or fixed firmware. The root cause could lie in silicon, ROM, or updatable firmware. Shared code alone does not establish that the Canoe patch timeline in §2.4 applies to Hawi. See [§1.14 in the detailed report](README.md#114-漏洞-14qualcomm-sm8975--hawi-啟動鏈驗證缺陷與偽回鎖gbl_root_hawi--qc-hawi-customloader).
+The `qc-hawi-customloader` authors attribute the reported verification issue to TrustZone. The available evidence does not distinguish a silicon defect from a problem in ROM or updatable firmware. As of 2026-12-16, this report has not identified a corresponding Qualcomm advisory, CVE, or first fixed firmware release.
+
+Sharing code with Canoe does not establish a common root cause. The GBL cases in [§1.3](README.md#13-漏洞-3gbl--uefi-secure-boot-chain-類漏洞鏈gbl_root_canoe) and [§2.4](README.md#24-qualcomm-gbl--uefi-boot-chain-操控與解鎖狀態風險) and the candidate devices in [§3.5](README.md#35-snapdragon-8-elite-gen-5--snapdragon-8-gen-5-gbl-候選裝置) of the Chinese report are tracked separately. See [§1.14 in the detailed report](README.md#114-漏洞-14qualcomm-sm8975--hawi-啟動鏈驗證缺陷與偽回鎖gbl_root_hawi--qc-hawi-customloader).
 
 ## 2. Potential follow-on attack techniques
 
-These sections describe what an attacker might attempt after obtaining root, kernel, system-service, or boot-chain control. They are not all first-stage root vulnerabilities.
+These sections cover several stages of device and service security. The starting conditions vary by case. For example, §2.2 examines server-side verification, while §2.7 assumes kernel-level access.
 
 | Section | Technique | Required position | Primary risk | Evidence boundary |
 | --- | --- | --- | --- | --- |
@@ -185,7 +221,7 @@ These sections describe what an attacker might attempt after obtaining root, ker
 | 2.4 | Qualcomm GBL / UEFI boot-chain manipulation | A vulnerable ABL / GBL / efisp path and device-specific access | Boot state, fastboot behavior, or lock-state presentation may change | SoC family alone is insufficient evidence |
 | 2.5 | Qualcomm AVB / NO_AVB state manipulation | Root or another primitive capable of writing boot-chain partitions | Modified ABL / GPT / UEFI paths may produce nonstandard unlock or fake-lock states | OEM RPMB, KeyMint, anti-rollback, and firmware conditions still apply |
 | 2.6 | MediaTek LK certificate bypass and unlock-state modification | Root, BROM / Preloader / DA access, or another LK write primitive | A patched LK may expose standard unlock handling or force an unlocked policy | The certificate parser, LK build, anti-rollback, and OEM state storage must match |
-| 2.7 | Biometric AuthToken abuse | Existing Android root or kernel control plus a vulnerable biometric TA / KeyMint path | PIN recovery and, on some devices, Credential Encrypted data risk | Highly device-, sensor-, TA-, TEE-, and firmware-specific |
+| 2.7 | Biometric AuthToken abuse | Kernel-level (EL1) read/write access in the study environment | PIN recovery and potential exposure of credential-encrypted (CE) data | The eight confirmed devices used Gatekeeper. Results depend on the vendor implementation and firmware. |
 | 2.8 | TEE / RKP identity extraction or signing abuse | Root, kernel, or boot-chain control plus a vulnerable device-specific path | Keybox or attestation identity compromise and CSR signing abuse | Local access, backend certificate issuance, and later remote acceptance are separate gates |
 
 ### High-level attack-chain model
@@ -248,7 +284,9 @@ The Xiaomi `seccfg` / RPMB double-check claim remains `Community reported / Unve
 - [DARKNAVY: The Biometric AuthToken Heist](https://www.darknavy.org/blog/the_biometric_authtoken_heist/#disclosure)
 - [Samsung Mobile Security, June 2025](https://security.samsungmobile.com/securityUpdate.smsb?month=06&year=2025)
 
-The public research documents multi-device results and technical primitives, but it does not provide a universal cross-device PIN-recovery tool. Device-specific biometric TA, sensor SDK, TEE, KeyMint behavior, BFU / AFU state, and vendor firmware determine applicability.
+[DARKNAVY](https://www.darknavy.org/blog/the_biometric_authtoken_heist/) assumed kernel-level (EL1) read/write access and the ability to interact with the relevant biometric trusted application. User-space UID 0 alone does not establish those conditions.
+
+The researchers examined more than 30 devices from nine vendors. They confirmed PIN recovery on eight devices from seven vendors, all using Gatekeeper. On six devices they reproduced the result before first unlock (BFU) and also confirmed loss of protection for credential-encrypted (CE) data. On the remaining two they reproduced PIN recovery only after first unlock (AFU). The findings do not establish the same outcome for other authentication architectures.
 
 ### 2.8 TEE / RKP references
 
@@ -256,15 +294,44 @@ The public research documents multi-device results and technical primitives, but
 - [Duck ToolBox](https://github.com/eltavine/Duck-ToolBox)
 - [AOSP IRemotelyProvisionedComponent](https://android.googlesource.com/platform/hardware/interfaces/+/f84593a4594c3b7e748e29d4cdd1c5434fea6e54/security/rkp/aidl/android/hardware/security/keymint/IRemotelyProvisionedComponent.aidl)
 - [AOSP RKP DeviceInfo](https://android.googlesource.com/platform/hardware/interfaces/+/9b13077c4c0e2a45c49fe31cfe6029a117011b8e/security/rkp/aidl/android/hardware/security/keymint/DeviceInfo.aidl)
-- [AOSP CSR_V2 CDDL](https://android.googlesource.com/platform/hardware/interfaces/+/04d2ed4ff01dcfb62d8e6fce492d315b3749e3cc/security/rkp/aidl/android/hardware/security/keymint/generateCertificateRequestV2.cddl)
 
-This project separates three questions:
+**Device RKP Issuer versions and research sources**
 
-1. Can the device locally reach or manipulate the relevant TA / KeyMint interface?
-2. Does the Google RKP backend accept the request and issue a certificate chain?
-3. Is the resulting identity later accepted by Key Attestation, Play Integrity, or another remote verifier?
+| Version | Implementation credits in Duck ToolBox | Sources for this report |
+| --- | --- | --- |
+| Legacy V1 AIDL | Adapted from [LazyBonesLZY/rkp-v1-oracle](https://github.com/LazyBonesLZY/rkp-v1-oracle) at `b28480c` ([MIT license](https://github.com/LazyBonesLZY/rkp-v1-oracle/blob/b28480c98c1256753aed140c6ff86d0336f55c45/LICENSE)). | [Duck ToolBox README](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/README.md#L94-L98) and [changelog](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/CHANGELOG.md#L253-L254) |
+| Native V1 | Adapted from aviraxp’s contribution in PR #19. | [Native V1 credit in the Duck ToolBox README](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/README.md#L110-L111) |
+| V2 | The [Duck ToolBox README at `db43a2d`](https://github.com/eltavine/Duck-ToolBox/blob/db43a2de23dc1c3d99f433c4200b15fedaa64812/README.md#L90-L122) names no external source for its V2 implementation. | The [AOSP `CSR_V2` CDDL](https://android.googlesource.com/platform/hardware/interfaces/+/04d2ed4ff01dcfb62d8e6fce492d315b3749e3cc/security/rkp/aidl/android/hardware/security/keymint/generateCertificateRequestV2.cddl) defines the data format. The [QTI KeyMint CSR analysis on Kanxue](https://bbs.kanxue.com/thread-293244.htm) provides research context. It does not establish the origin of Duck ToolBox’s code. |
 
-A local call or locally generated CSR does not prove backend issuance, and backend issuance does not prove later remote acceptance.
+The `CSR_V2` discussion in §2.8.1 of the Chinese report and the corresponding branch of the diagram in §2.8.2 apply only to V2. The community reports in §2.8.5 do not establish which versions, if any, are affected by the reported change.
+
+**Bootloader state and evidence**
+
+The Nothing Phone (2a) and Redmi Note 11T Pro reports describe unlocked research devices. The separate Qualcomm CSR report states that the procedure left the bootloader state unchanged. It does not identify the initial state or the state at issuance. These observations cannot establish a general lock-state requirement.
+
+The [AOSP `DeviceInfo` schema](https://android.googlesource.com/platform/hardware/interfaces/+/9b13077c4c0e2a45c49fe31cfe6029a117011b8e/security/rkp/aidl/android/hardware/security/keymint/DeviceInfo.aidl) makes `bootloader_state`, `vb_state`, and `vbmeta_digest` optional in version 1 and mandatory in versions 2 and 3. These schema versions are distinct from Duck ToolBox’s V1 and V2 labels. Field definitions alone do not establish local access requirements or issuance policy.
+
+Record three outcomes separately.
+
+1. What did the device report locally, and when was the bootloader state observed?
+2. Did Google RKP issue a certificate chain?
+3. Did the relying service accept the key attestation, and what did Play Integrity report if checked separately?
+
+#### Community reports of a partial Google RKP mitigation as of 2026-12-16
+
+These posts come from one channel (`Community reported`). Dates are publication dates in Taipei (UTC+8). They do not establish whether Google changed its policy or when any change took effect.
+
+| Date | Report and scope |
+| --- | --- |
+| 2026-10-17 | The [album containing post 3462](https://t.me/MlgmXyysd_bibilailai/3462) ([individual image](https://t.me/MlgmXyysd_bibilailai/3462?single)) reported successful RKP issuance on a OnePlus Pad 2 Pro. The separate OnePlus PJX110 test in the Chinese report involved a different device, so the two results cannot establish the effect of a fix. |
+| 2026-12-10 | [Post 3513](https://t.me/MlgmXyysd_bibilailai/3513) reported that Google RKP records the device’s `vb_state` in the certificate and associated `orange` with the absence of a `MEETS_STRONG_INTEGRITY` verdict. The author also argued that server-side changes alone cannot address every device-side trust risk (`Community reported`). |
+| 2026-12-11 | [Post 3514](https://t.me/MlgmXyysd_bibilailai/3514) linked the AOSP schema without reporting an independent device test. |
+
+**Documented behavior (`Upstream documented`).** The [AOSP provisioning information extension](https://source.android.com/docs/security/features/keystore/attestation?hl=en#provisioninginfo_extension_schema) (OID `1.3.6.1.4.1.11129.2.1.30`) defines optional CBOR key `8` as `vb_state`. A value of `orange` means the device reported an unlocked bootloader **at provisioning time**. A cached certificate can retain that value even if a later key attestation reports a different boot state.
+
+Under [Google Play Integrity verdict requirements](https://developer.android.com/google/play/integrity/verdicts), devices running Android 13 or later must meet `MEETS_DEVICE_INTEGRITY` and have security updates from the past year for all partitions, including the OS and vendor partitions, to qualify for `MEETS_STRONG_INTEGRITY`.
+
+**Enforcement and scope (`Unverified`).** This project has not independently reproduced the reported verdict. A boot-state record from provisioning time cannot establish whether a device ever had temporary root access at runtime. Public evidence does not establish that `vb_state` alone determines the verdict, that Google rejects all requests from unlocked devices, that existing certificates were revoked, or that device-side KeyMint TAs were patched.
 
 ## 3. Device applicability and verification matrices
 
@@ -278,7 +345,7 @@ The detailed matrices are maintained in the canonical Traditional Chinese report
 
 ### Matrix interpretation rules
 
-- `Verified / Tested` applies only to the recorded device, firmware, and tool combination.
+- `Verified / Tested` applies only to the recorded device, firmware, and tool combination. Other models sharing the same codename require separate test records.
 - `Tested - Not reproduced` is not evidence that the target is patched or unaffected.
 - `Upstream documented` does not mean this project independently reproduced the result.
 - `Potentially affected` is a triage label, not a confirmation.
