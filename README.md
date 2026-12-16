@@ -616,6 +616,46 @@ Linux CNA 記錄顯示，相關變更自 Linux 主線 3.14 引入，另回補至
 - `CVE-2026-98499` 資訊洩漏說明：<https://access.redhat.com/security/cve/cve-2026-98499>
 - 其他移植索引（不代表獨立驗證）：<https://github.com/fynks/awesome-temporary-root>
 
+### 1.14 漏洞 14：Qualcomm SM8975 / Hawi 啟動鏈驗證缺陷與偽回鎖（gbl_root_hawi / qc-hawi-customloader）
+
+> **證據狀態（2026-12-16）**　兩個專案已公開說明相關功能（`Upstream documented`），另有社群實機回報（`Community reported`）。本報告尚未獨立重現各項鎖態變化，硬體根因也有待確認（`Unverified`）。
+
+Qualcomm **SM8975** 對應 [Snapdragon 8 Elite Extreme Gen 6](https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8-elite-extreme-gen-6-mobile-platform)。[Qualcomm AI Hub 的參考裝置紀錄](https://aihub.qualcomm.com/jobs/jgzql0xxg)同時列出 SM8975 與以 `Hawi.LA` 開頭的 Build ID。本文沿用兩個專案的 Hawi 名稱，僅討論 SM8975。
+
+本節關注的是 **Bootloader 回報的鎖態是否與實際執行的啟動驗證政策一致**。若應用程式或管理系統只依賴本機的 `locked` 標記，就可能把已修改的啟動環境誤判為原廠可信狀態。
+
+#### 1.14.1 上游說明與社群回報
+
+| 來源（固定版本） | 作者記載 | 證據限制 |
+| --- | --- | --- |
+| [cvhhji/gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi/blob/d9a0f4b4d864d2e7e8ecf9ffff4d281ec06c56ff/README_zh.md) | 中文 README 明列「伪回锁」為專案功能，並說明需要既有 root、相容韌體，建議在 Bootloader 已解鎖的裝置上使用。 | 專案支援聲明無法證明原廠上鎖裝置可直接取得 root，亦未證實所有 SM8975 韌體均相容。 |
+| [XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader/blob/689a5ed201ceead5c95f2417c9d6e44ba0be98df/README.md) | 作者稱 TrustZone 對部分受信任應用程式（TA）的完整性驗證可能未拒絕已修改的映像（fail-open），並分別描述持久化解鎖及自訂 UEFI 啟動行為。 | 持久化解鎖、載入自訂元件與偽回鎖是三種不同結果。該專案的相容性記錄無法單獨證明裝置曾由解鎖轉為表面上鎖。 |
+
+[2026-12-05 的社群貼文](https://t.me/MlgmXyysd_bibilailai/3503)所引影片在 02:05–02:35 說明裝置如何保存鎖態，以及重新開機後 Bootloader 是否採用該狀態。本節引用這段影片說明解鎖的持久性。
+
+#### 1.14.2 解鎖與偽回鎖
+
+判斷解鎖是否持久，重點在於重新開機後的實際鎖態。判斷是否為偽回鎖，則須比對裝置顯示的鎖態與實際執行的啟動驗證政策。
+
+| 結果 | 判讀依據 | 本節目前的證據 |
+| --- | --- | --- |
+| 解鎖（unlock） | Bootloader 實際由上鎖轉為解鎖。若重開機後仍維持該狀態，才有依據稱為持久化解鎖。 | `qc-hawi-customloader` 作者描述持久化解鎖。社群影片說明其成立條件。 |
+| 偽回鎖（fake relock） | 裝置曾經解鎖，之後對外呈現已上鎖，但實際驗證行為仍不符合預期的上鎖政策。 | `gbl_root_hawi` 明列此功能。本報告尚未取得同一裝置與韌體在變更前後的獨立比對紀錄。 |
+
+#### 1.14.3 硬體歸因與修補狀態
+
+`qc-hawi-customloader` 作者將問題歸因於 TrustZone 對特定受信任應用程式的完整性驗證。TrustZone 提供硬體隔離，驗證邏輯也可能由安全韌體實作。現有證據尚無法區分根因位於晶片電路、不可更新的 ROM 或可更新的韌體，也無法判定是否必須更換硬體才能修復。
+
+`gbl_root_hawi` 說明其程式源自 Canoe。這項沿用關係不足以證明與 §1.3、§2.4 的 GBL 載入問題同源。本文尚未確認直接對應的 Qualcomm 公告、CVE 或首個修補版本，亦不套用 §2.4 的修補時程或 §3.5 的候選裝置清單。
+
+#### 1.14.4 硬體證明與遠端驗證
+
+依 [AOSP 裝置狀態](https://source.android.com/docs/security/features/verifiedboot/device-state)與 [Key Attestation 規格](https://source.android.com/docs/security/features/keystore/attestation)，判讀時應分開記錄本機顯示的鎖態、實際採用的啟動驗證政策，以及遠端服務收到的硬體證明。
+
+- 裝置若支援使用者自訂信任根，合法上鎖後仍可能呈現 `SelfSigned / YELLOW`。單憑信任根與原廠不同，不能判定為偽回鎖。
+- 遠端服務應先[驗證證明憑證鏈及撤銷狀態](https://developer.android.com/privacy-and-security/security-key-attestation)，再將 `deviceLocked`、`verifiedBootState` 與 `verifiedBootKey` 對照該型號預期的信任政策。若證明來源本身的可信度仍有疑問，須保留此限制。
+- 本機顯示已回鎖，仍不足以證明原廠信任鏈已恢復。遠端服務如何判讀 Key Attestation，以及 Play Integrity 的實際結果，均需另行驗證。
+
 ## 2. 可能被利用的後續攻擊手法
 
 本節整理的是公開研究中常被搭配討論的攻擊手法。  
