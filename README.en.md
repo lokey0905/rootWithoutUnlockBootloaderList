@@ -10,7 +10,7 @@ This project is intended for security research, risk tracking, patch comparison,
 >
 > AI-assisted organization: GPT-5.6 sol with daybreak. Technical conclusions remain subject to source and maintainer review.
 >
-> Last reviewed: 2026-10-28 (Asia/Taipei)
+> Last reviewed: 2026-12-16 (Asia/Taipei)
 
 The [Traditional Chinese README](README.md) is the canonical detailed report. This English edition provides the project scope, evidence model, research index, and links to the maintained device matrices without duplicating every fast-changing row.
 
@@ -59,43 +59,56 @@ Maintenance includes:
 - This repository currently contains no third-party logos, product photos, screenshots, APKs, boot images, or other binary assets.
 - Translated or reformatted upstream lists are explicitly attributed and retain their upstream licensing boundary.
 
+## Related projects
+
+### awesome-temporary-root
+
+- Project: [fynks/awesome-temporary-root](https://github.com/fynks/awesome-temporary-root) (MIT License)
+- Web index: <https://awesome-temporary-root.pages.dev>
+
+`awesome-temporary-root` is a community-maintained resource list for current-boot root on locked bootloaders. It indexes DirtyFrag, GhostLock, CVE-2026-98260, CVE-2026-64560, and CVE-2025-21479 loaders and device-specific ports by brand, together with KernelSU-family managers, compatible modules, firmware and recovery resources, an FAQ, and a separate list of bootloader-unlock and boot-chain tools.
+
+It answers "which loader supports which exact model, build, and `uname -r`", while this project focuses on vulnerability mechanics, attack-chain position, upstream patch boundaries, and evidence classification. Its device tables are upstream claims or user reports; this project uses them only as a discovery index and does not promote them to `Verified / Tested`. The list itself warns that multi-device repacks can bundle extra code, so loaders should be obtained from their original upstream projects.
+
 ## 1. Known vulnerabilities and attack chains
 
 This table is an index. See the matching section in the [canonical report](README.md#1-已知漏洞與攻擊鏈總覽) for the detailed analysis, conditions, and references.
 
 | Section | Vulnerability or project | Class | Android relevance | Evidence status |
 | --- | --- | --- | --- | --- |
-| 1.1 | CVE-2025-21479 | Qualcomm Adreno GPU micronode memory corruption | Public PoCs target temporary root; applicability depends on GPU generation, firmware, and patch state | `Upstream documented`; device success includes `Community reported` evidence |
+| 1.1 | CVE-2025-21479 | Qualcomm Adreno GPU micronode memory corruption; in CISA KEV since 2025-06-03 | The original `cheese` PoC targets Meta Quest 3 / 3S; phone ports are device-specific. Applicability depends on GPU generation, firmware, and actual patch state, not only the security patch level | `Upstream documented`; device success includes `Community reported` evidence |
 | 1.2 | ABL Cmdline Injection | Qualcomm fastboot OEM input propagated into the kernel command line | Can force `SELinux permissive`; normally requires a second privilege-escalation component for complete root | `Upstream documented` patches; some exploit combinations are `Community reported` |
-| 1.3 | gbl_root_canoe | Qualcomm GBL / UEFI / ABL / efisp boot-chain manipulation | Targets newer Qualcomm boot chains and may affect boot state, fastboot behavior, or lock-state presentation | `Upstream documented`; device applicability remains version-specific |
+| 1.3 | gbl_root_canoe | Qualcomm GBL / UEFI / ABL / efisp boot-chain manipulation | Targets newer Qualcomm boot chains and provides fake-lock / custom fastboot behavior; the upstream deployment itself requires an unlocked bootloader and root | `Upstream documented`; device applicability remains version-specific |
 | 1.4 | oppo-mtk-fastboot-unlock | MediaTek / OPlus Preloader and LK workflow | Can expose fastboot or alter the unlock path on explicitly supported firmware | `Upstream documented` |
 | 1.5 | fenrir / kaeru | MediaTek secure-boot-chain control and lock-state spoofing | `fenrir` targets an unverified `bl2_ext` path; `kaeru` injects device-specific LK payloads | `Upstream documented` / `Reverse-engineered` |
 | 1.6 | CVE-2022-0847, Dirty Pipe | Linux kernel local privilege escalation | Historical Android temporary-root case; exact kernel and mitigation conditions apply | `Upstream documented` |
-| 1.7 | CVE-2026-43499, GhostLock | Linux futex / rtmutex use-after-free | Android arm64 adaptation frameworks and exact-firmware profiles are public | `Upstream documented`; public Android device adaptations exist |
-| 1.8 | CVE-2026-46242, Bad Epoll | Linux epoll / eventpoll race and use-after-free | Newer Android 6.6 / 6.12 kernels require patch-state review; a general Android root chain is not confirmed here | `Potentially affected` / `Unverified` for most Android devices |
+| 1.7 | CVE-2026-43499, GhostLock | Linux futex / rtmutex use-after-free | Present since v2.6.39, so 5.10, 5.15, 6.1, 6.6, and 6.12 Android kernels are candidates; Android arm64 adaptation frameworks and exact-firmware profiles are public | `Upstream documented`; public Android device adaptations exist |
+| 1.8 | CVE-2026-46242, Bad Epoll | Linux epoll / eventpoll race and use-after-free | Introduced in v6.4 and backported into stable 5.15.209-5.15.221 and 6.1.175-6.1.177; affected 5.15 / 6.1 / 6.6 / 6.12 kernels require patch-state review; a general Android root chain is not confirmed here | `Potentially affected` / `Unverified` for most Android devices |
 | 1.9 | CVE-2026-21385 | Qualcomm Display / Graphics memory corruption | Android and Qualcomm bulletins document the issue; no complete public Android root PoC is confirmed here | `Upstream documented` |
-| 1.10 | CVE-2026-43284, DirtyFrag | Linux XFRM / ESP page-cache write | Public Android-oriented chains and KMI-specific tooling exist | `Upstream documented`; support remains KMI and firmware specific |
-| 1.11 | CVE-2026-64560 | POSIX CPU timer non-leader exec use-after-free | Public Xiaomi-oriented ports show active N-day adaptation | `Upstream documented`; confirmed in-the-wild use is not established here |
-| 1.12 | CVE-2026-98260 | POSIX CPU timer cleanup use-after-free after non-leader `exec()` | Public Linux LPE and Android exact-build root / KernelSU chains now exist | `Upstream documented`; public Android exploitation is profile and firmware specific |
+| 1.10 | CVE-2026-43284, DirtyFrag | Linux XFRM / ESP page-cache write | Public Android-oriented chains and KMI-specific tooling exist; the related Fragnesia variant (CVE-2026-46300) has separate fixes | `Upstream documented`; support remains KMI and firmware specific |
+| 1.11 | CVE-2026-64560 | POSIX CPU timer non-leader exec use-after-free | Public Xiaomi-oriented ports show active N-day adaptation; shares the introducing commit with CVE-2026-98260 but is a separate bug with separate fixes | `Upstream documented`; confirmed in-the-wild use is not established here |
+| 1.12 | CVE-2026-98260 | POSIX CPU timer cleanup use-after-free after non-leader `exec()` | Public Linux LPE and Android exact-build root / KernelSU chains now exist; upstream fixes now cover 5.10, 5.15, and 6.1 LTS | `Upstream documented`; public Android exploitation is profile and firmware specific |
 
 ### 1.1 CVE-2025-21479 references
 
-- [zhuowei/cheese](https://github.com/zhuowei/cheese)
-- [sarabpal-dev/cheese-cake](https://github.com/sarabpal-dev/cheese-cake)
+- [zhuowei/cheese](https://github.com/zhuowei/cheese) (original target: Meta Quest 3 / 3S)
+- [sarabpal-dev/cheese-cake](https://github.com/sarabpal-dev/cheese-cake) (phone port, work in progress)
 - [Canonical section](README.md#11-漏洞-1cve-2025-21479qualcomm-adreno-gpu-micronode-記憶體破壞)
 
 ### 1.2 Qualcomm ABL command-line injection references
 
 - [set-gpu-preemption upstream fix](https://git.codelinaro.org/clo/la/abl/tianocore/edk2/-/commit/fb8e864254cdc370670233e3cb73a2b18ff33c9f)
 - [set-hw-fence-value upstream fix](https://git.codelinaro.org/clo/la/abl/tianocore/edk2/-/commit/78297e8cfe091fc59c42fc33d3490e2008910fe2)
-- [Magica](https://github.com/vvb2060/Magica)
+- [Magica](https://github.com/vvb2060/Magica) (archived; Android 10-16 only, as Android 17 enforces UID transitions with SafeSetID)
 - [Canonical section](README.md#12-漏洞-2abl-cmdline-injectionfastboot-oem--abl-命令列注入漏洞鏈)
+
+Patch-state note: most Xiaomi devices were observed to be fixed in the February 2026 security update, but some devices on the `2026-02-01` patch level remained exploitable. Treat the exact device, firmware, and ABL build as decisive rather than the patch month alone.
 
 `SELinux permissive` is not equivalent to root. It removes or weakens a mandatory-access-control boundary, but a separate high-privilege service, kernel primitive, vendor component, or comparable second stage is normally required to obtain `uid 0` or equivalent control.
 
 ### 1.3 Qualcomm GBL / UEFI references
 
-- [superturtlee/gbl_root_canoe](https://github.com/superturtlee/gbl_root_canoe)
+- [SuperTurtleDev/gbl_root_canoe](https://github.com/SuperTurtleDev/gbl_root_canoe) (formerly `superturtlee/gbl_root_canoe`)
 - [Android Generic Bootloader documentation](https://source.android.com/docs/core/architecture/bootloader/generic-bootloader)
 - [GBL fastboot documentation](https://android.googlesource.com/platform/bootable/libbootloader/+/refs/heads/main/gbl/docs/gbl_fastboot.md)
 
@@ -125,13 +138,18 @@ The canonical report contains an independently written factual snapshot dated 20
 - [Android Security Bulletin, March 2026](https://source.android.com/docs/security/bulletin/2026/2026-03-01)
 - [DFRoot](https://github.com/diabl0w/DFRoot)
 - [GhostSam](https://github.com/snothin/GhostSam)
+- [Fragnesia, CVE-2026-46300](https://www.cve.org/CVERecord?id=CVE-2026-46300)
 - [CVE-2026-64560 analysis](https://nebusec.ai/buglist/CVE-2026-64560/)
 - [InfinityCore original CVE-2026-98260 research](https://github.com/V4bel/InfinityCore)
 - [CVE-2026-98260 trigger and branch analysis](https://github.com/villager1314/CVE-2026-98260-Analysis)
-- [o3root Android exact-build exploit chain](https://github.com/zsw125/o3root)
+- [Shark CVE-2026-98260 OnePlus / POCO chain](https://github.com/kpgc10kai/Shark-en)
+- [CVE-2026-98260 Xiaomi 17 Pro Max chain](https://github.com/starriv/CVE-2026-98260-Xiaomi-17-Pro-Max)
+- [SamTimer CVE-2026-98260 Galaxy S24 chain](https://github.com/Leo141212/SamTimer)
+- [o3root Wayback snapshot (repository removed)](http://web.archive.org/web/20261025135217/https://github.com/zsw125/o3root)
+- [CVE-2026-98260 record](https://www.cve.org/CVERecord?id=CVE-2026-98260)
 - [CVE-2026-98260 mainline fix](https://git.kernel.org/stable/c/acb03d3881818581052924a9bbbe92b8741ed448)
 
-For CVE-2026-98260, a vulnerable version range indicates that the affected code path may be present; it does not prove that a generic Android exploit works on every GKI device. OEM backports, allocator behavior, mitigations, and exact-build offsets remain decisive. The public `o3root` project documents a complete Xiaomi-specific current-boot root and KernelSU chain, while the original researcher reports a Galaxy S26 Ultra `untrusted_app`-to-root result whose Android exploit source has not yet been released.
+For CVE-2026-98260, a vulnerable version range indicates that the affected code path may be present; it does not prove that a generic Android exploit works on every GKI device. Upstream stable fixes are now available for 5.10.275, 5.15.226, 6.1.191, 6.6.158, 6.12.112, 6.18.54, and 7.2.8. OEM backports, allocator behavior, mitigations, and exact-build offsets remain decisive. Public projects such as `Shark`, the Xiaomi 17 Pro Max chain, and `SamTimer` document exact-build current-boot root and KernelSU chains, while the original researcher reports a Galaxy S26 Ultra `untrusted_app`-to-root result whose Android exploit source has not yet been released. The previously cited `o3root` repository and its owner account returned 404 on 2026-11-30 and are no longer treated as an available public implementation.
 
 ## 2. Potential follow-on attack techniques
 
@@ -182,7 +200,7 @@ The diagram intentionally keeps temporary root, boot-chain modification, fake-lo
 
 ### 2.5 Qualcomm AVB / NO_AVB references
 
-- [qualcomm_avb_exploit_poc](https://github.com/atlas4381/qualcomm_avb_exploit_poc)
+- [qualcomm_avb_exploit_poc](https://github.com/atlas4381/qualcomm_avb_exploit_poc) (archived 2026-09-21)
 - [qualcomm_noavb_exploit_common](https://github.com/kasnria001/qualcomm_noavb_exploit_common)
 - [Mi8G3-Unlocker](https://github.com/Linuxoid-cn/Mi8G3-Unlocker)
 - [Mi8G2-Unlocker](https://github.com/Linuxoid-cn/Mi8G2-Unlocker)
@@ -190,11 +208,16 @@ The diagram intentionally keeps temporary root, boot-chain modification, fake-lo
 - [Mi8sG3orMi7pG3-Unlocker](https://github.com/Linuxoid-cn/Mi8sG3orMi7pG3-Unlocker)
 - [Mi8E-Unlocker](https://github.com/Linuxoid-cn/Mi8E-Unlocker)
 
+The five Linuxoid-cn `Mi*-Unlocker` repositories were archived on 2026-07-17 and are retained as a historical research snapshot.
+
 ### 2.6 MediaTek LK references
 
 - [lkpatcher](https://github.com/R0rt1z2/lkpatcher)
 - [cert_bypass.py](https://github.com/R0rt1z2/lkpatcher/blob/master/lkpatcher/cert_bypass.py)
 - [CVE-2023-20696](https://nvd.nist.gov/vuln/detail/CVE-2023-20696)
+- [CVE-2025-20730](https://www.cve.org/CVERecord?id=CVE-2025-20730)
+
+`pwnage24mtk` lists both CVE-2023-20696 and CVE-2025-20730 as related to its certificate-parsing technique, but it does not map either CVE to a specific V5 / V6 variant, so this project does not label the `override` or `wrap` variants with either CVE.
 
 The Xiaomi `seccfg` / RPMB double-check claim remains `Community reported / Unverified` in this project and must not be generalized to all Xiaomi or MediaTek devices.
 

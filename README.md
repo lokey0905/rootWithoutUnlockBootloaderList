@@ -10,7 +10,7 @@
 >
 > AI 協作整理模型：GPT-5.6 sol with daybreak；技術結論仍以原始來源與維護者核對結果為準。
 >
-> 最後整理時間：2026-10-28（Asia/Taipei）
+> 最後整理時間：2026-12-16（Asia/Taipei）
 
 ## Project scope / 專案範圍
 
@@ -46,16 +46,38 @@
 - 本 repository 目前未納入第三方圖片、logo、裝置照片、截圖、APK、boot image 或其他二進位資產。
 - 依上游清單或原始碼自行撰寫的事實摘要，會在該節保留來源、證據狀態與授權邊界。
 
+## Related projects / 相關整理專案
+
+### awesome-temporary-root
+
+- 專案：<https://github.com/fynks/awesome-temporary-root>（MIT License）
+- 網頁版索引：<https://awesome-temporary-root.pages.dev>
+
+> 證據狀態：`Upstream documented` / `Community reported`。本節為 2026-11-30 的整理快照，僅摘要其定位與用途，不轉載其裝置表。
+
+`awesome-temporary-root` 是社群維護的 temporary root 資源清單，聚焦「在 locked Bootloader 上取得當次開機 root」。內容依品牌整理 DirtyFrag、GhostLock、`CVE-2026-98260`、`CVE-2026-64560`、`CVE-2025-21479` 等 loader 與裝置特定移植，並收錄 KernelSU-family manager、相容模組、韌體與復原資源、FAQ，以及另列的 Bootloader 解鎖 / boot-chain 工具（如 `gbl_root_canoe`、NO_AVB、`oppo-mtk-fastboot-unlock`、`kaeru` / `fenrir`）。
+
+與本報告的分工：
+
+- `awesome-temporary-root` 偏向「哪個 loader 支援哪個 exact model / build / `uname -r`」的使用者索引，並明示不負責替特定裝置移植。
+- 本報告偏向漏洞原理、攻擊鏈位置、上游修補邊界與證據分級。
+- 該清單的裝置表與工具描述多為上游專案聲明或使用者回報；本報告引用時只作為發現新移植的入口，不直接升級為 `Verified / Tested`。
+- 該清單也提醒：多裝置重新打包（repack）的版本可能在合法 payload 之外夾帶額外程式碼，使用前應確認來源是原始上游專案。
+
 ## 1. 已知漏洞與攻擊鏈總覽
 
 ### 1.1 漏洞 1：CVE-2025-21479（Qualcomm Adreno GPU micronode 記憶體破壞）
 
-此漏洞出現在 Qualcomm Adreno GPU 的 micronode 指令處理流程中；公開描述指出，攻擊者可藉由特定指令序列觸發未授權命令執行與記憶體破壞。公開的 GitHub PoC 為：
+此漏洞出現在 Qualcomm Adreno GPU 的 micronode 指令處理流程中；公開描述指出，攻擊者可藉由特定指令序列觸發未授權命令執行與記憶體破壞。Qualcomm 於 2025 年 6 月安全公告揭露，給出的 CVSS v3.1 分數為 8.6（High）；CISA 已於 2025-06-03 將其列入 Known Exploited Vulnerabilities（KEV）目錄，屬於已知遭野外利用的漏洞。
 
-- <https://github.com/zhuowei/cheese>
-- <https://github.com/sarabpal-dev/cheese-cake>
+公開的 GitHub PoC 為：
 
-若漏洞可被成功鏈接到系統提權路徑，可能進一步取得臨時 Root 權限，但實際影響仍會受到 SoC、GPU 世代、韌體版本與修補狀態影響。
+- <https://github.com/zhuowei/cheese>：原始目標為 **Meta Quest 3 / 3S**（Snapdragon XR2 Gen 2），支援約 v71 至 2025 年 8 月 6 / 7 日的 v79 韌體；Meta 已於 2025-08-10 的韌體修補。手機需另行移植，不能直接套用。
+- <https://github.com/sarabpal-dev/cheese-cake>：以 `cheese` 為基礎的手機移植，專案自述仍為 Work In Progress。
+
+其他裝置特定移植（例如 OPPO Find X5 Pro、iQOO Neo8）可由 <https://github.com/fynks/awesome-temporary-root> 索引查找；這些屬上游專案聲明，未由本專案獨立重現。
+
+若漏洞可被成功鏈接到系統提權路徑，可能進一步取得臨時 Root 權限，但實際影響仍會受到 SoC、GPU 世代、韌體版本與修補狀態影響。安全性修補日期只代表廠商宣告的修補層級，不保證 GPU 韌體 / KGSL 已實際包含本 CVE 的修正；3.1 中仍有安全補丁 `2026-05-01` 可重現的紀錄。
 
 CVE-2025-21479 的直接漏洞原語是 Qualcomm Adreno GPU 路徑中的未授權命令執行與記憶體破壞；若利用鏈成功取得 kernel / root 控制，攻擊者才可能在後續階段嘗試修改 SELinux 狀態。換言之，**SELinux permissive 是成功利用後可能達成的效果，不是此 CVE 本身直接提供的功能**。
 這點與後述 ABL Cmdline Injection 不同：ABL 類問題是透過啟動參數注入，直接使系統以 `androidboot.selinux=permissive` 啟動。無論走哪一條路徑，取得 permissive 都不等於自動取得 root；後續仍可能需要 Xiaomi `IMQSNative` / `MQSAS`、Magica 所代表的 isolated service / isolated process 路徑，或其他高權限媒介。
@@ -116,7 +138,7 @@ service call miui.mqsas.IMQSNative 21 i32 1 s16 "命令" i32 1 s16 "参数列表
 目前公開討論中較常被提到的後續路徑包含兩類：
 
 1. **Xiaomi `IMQSNative` / `MQSAS` 服務路徑**：在 SELinux permissive 後，若可呼叫對應系統服務介面，可能以 root 權限執行命令。
-2. **Magica / isolated service 路徑**：Magica README 將其描述為 Android 10+ 在 seccomp disabled 情境下的 privilege escalation PoC；公開討論亦提到，SELinux permissive 後可利用 isolated service / isolated process 類技巧進一步提權。
+2. **Magica / isolated service 路徑**：Magica README 將其描述為 Android 10 ～ Android 16 在 seccomp disabled 情境下的 privilege escalation PoC：Android 17 之前，SELinux permissive 時 zygote 不會安裝 setuid seccomp filter，使 app zygote 可設定任意 UID；Android 17 起改以 SafeSetID 強制 UID transition policy，此路徑不再適用。公開討論亦提到，SELinux permissive 後可利用 isolated service / isolated process 類技巧進一步提權。Magica repository 已於 2026-07-10 封存。
 
 以 Xiaomi `IMQSNative` / `MQSAS` 為例，利用鏈大致可整理為：
 
@@ -138,7 +160,7 @@ service call miui.mqsas.IMQSNative 21 i32 1 s16 "命令" i32 1 s16 "参数列表
 - `set-hw-fence-value` 修補提交：
   <https://git.codelinaro.org/clo/la/abl/tianocore/edk2/-/commit/78297e8cfe091fc59c42fc33d3490e2008910fe2>
 
-- Magica：
+- Magica（已封存）：
   <https://github.com/vvb2060/Magica>
 
 - 討論來源：
@@ -147,23 +169,25 @@ service call miui.mqsas.IMQSNative 21 i32 1 s16 "命令" i32 1 s16 "参数列表
 
 > 註：
 > - `ABL Cmdline Injection` 為整理用途的技術性名稱，用來統稱 fastboot OEM / ABL 參數驗證不完整、可導致 kernel cmdline 注入的漏洞鏈。
-> - 小米已在 2026 年 2 月安全修補補丁中修補了相關問題
+> - 修補狀態觀察：多數 Xiaomi 機型在 2026 年 2 月安全補丁中已修補相關路徑，但部分機型在安全補丁 `2026-02-01` 仍可利用（例如 3.1 的 `kunzite`）。Linuxoid-cn 的 `Mi8E-Unlocker` / `Mi8G2-Unlocker` 也將支援範圍標為「`2026-02-01` 及以前」；Qualcomm 對 GBL 相關研究的聲明則指出修補於 2026 年 3 月初提供給廠商。因此應以實際機型、韌體與 ABL 版本判定，不能只依安全補丁月份推論已修補。
 
 ### 1.3 漏洞 3：GBL / UEFI Secure Boot Chain 類漏洞鏈（gbl_root_canoe）
 
 參考專案：
 
-- <https://github.com/superturtlee/gbl_root_canoe>
+- <https://github.com/SuperTurtleDev/gbl_root_canoe>（原 `superturtlee/gbl_root_canoe`，現已轉址）
 
 `gbl_root_canoe` 是近期針對新一代 Qualcomm 平台公開的 GBL / UEFI / ABL 相關研究專案。  
-依照其公開說明，該專案並非單純修改 Android userspace，而是介入 **GBL / UEFI / ABL / efisp** 這一層的啟動鏈流程。
+依照其公開說明，該專案並非單純修改 Android userspace，而是利用 GBL 載入缺陷，讓 ABL 從 raw `efisp` 分區載入內嵌的 superfastboot BDS，介入 **GBL / UEFI / ABL / efisp** 這一層的啟動鏈流程。
+
+> 部署前提：上游 README 要求裝置 **Bootloader 已解鎖且已取得 root**、kernel 不含 Baseband Guard，且 `abl` 分區上的 ABL 仍保留 GBL 漏洞（否則需先降級 ABL）。因此 `gbl_root_canoe` 本身不是「免解鎖取得 Root」的入口；它被列在本節，是因為同一 GBL 載入缺陷在 locked 裝置上可被其他漏洞鏈利用（見 2.4）。
 
 其核心風險可概括為：
 
 - 影響範圍集中於較新的 Qualcomm 平台，尤其是 **Snapdragon 8 Elite Gen 5 / Snapdragon 8 Gen 5** 相關裝置。
 - 利用點位於 Android 系統啟動前的 boot chain 階段。
 - 可能透過替換、修補或重新封裝啟動鏈元件，改變裝置的啟動狀態、驗證流程或 fastboot 行為。
-- 部分公開說明提到 `lockmode` / `unlockmode` 設計，顯示此類工具可能具備讓裝置在特定情境下呈現類似「假上鎖」狀態的能力。
+- 上游主要用途是 **Fake Locked Bootloader**：以修補後 ABL 呈現上鎖狀態以繞過 Bootloader 解鎖偵測，並透過 superfastboot 提供 `fastboot boot`、`flashing lock / unlock` 等自訂指令。
 - 此類漏洞鏈與傳統 Android userspace 提權不同，風險層級更接近 **bootloader / secure boot chain bypass**。
 
 目前公開資料中提到的可能受影響平台，整理於 3.5「Snapdragon 8 Elite Gen 5 / Snapdragon 8 Gen 5 GBL 候選裝置」。
@@ -219,7 +243,7 @@ service call miui.mqsas.IMQSNative 21 i32 1 s16 "命令" i32 1 s16 "参数列表
 - PoC 亦包含 lock-state spoofing，使實際 unlocked 的裝置向後續元件呈現 `locked` 狀態。
 - 專案最初以 **Nothing Phone (2a)** / **CMF Phone 1** 為主要目標，之後擴展至多款 Nothing、CMF、Lenovo、Tecno、Zinwa、Redmi、POCO 與 Xiaomi 裝置。
 - `fenrir` 上游已於 2026 年 9 月封存並標示為 deprecated；現有原始碼與裝置適配仍可供研究，但不應預期上游持續維護。
-- Vivo X80 Pro 被作者列為已知受影響，但未列入封存前的正式支援清單。
+- Vivo X80 Pro 被作者列為已知受影響，但未列入封存前的正式支援清單。作者並指出，該機型即使在 **Bootloader 上鎖狀態** 也未驗證 `bl2_ext`，比一般「`seccfg` 為 unlocked 時才略過驗證」的條件更嚴重；此觀察僅來自作者先前測試，本專案未獨立重現。
 
 封存前的支援範圍摘要與完整清單連結整理於 3.2「fenrir 封存上游支援摘要」。
 
@@ -266,9 +290,10 @@ GhostLock 是 Linux kernel `rtmutex` / `futex_requeue()` 路徑中的 Use-After-
 
 #### 1.7.1 Android 影響評估
 
-- Android 常見的 Linux 5.10、6.1、6.6 與 6.12 分支都可能因實際程式碼與 backport 狀態而受到影響。
-- NVD 列出的已修補穩定分支邊界包含 `6.1.175`、`6.6.140`、`6.12.86`、`6.18.27` 與 `7.0.4`；OEM kernel 可能提前回補等效修正，因此不能只依版本字串判定。
-- 已有 Xiaomi 17 Pro Max（`popsicle`，Android 16 / kernel 6.12）公開實機適配；其他專案則提供依 `boot.img`、kernel layout 與裝置 profile 產生特定 payload 的框架。
+- 問題程式路徑自 Linux v2.6.39（commit `8161239a8bcc`）即存在，因此 Android 常見的 Linux 5.10、5.15、6.1、6.6 與 6.12 分支都可能因實際程式碼與 backport 狀態而受到影響。
+- CVE 記錄列出的已修補穩定分支邊界為 `5.10.261`、`5.15.212`、`6.1.175`、`6.6.140`、`6.12.86`、`6.18.27`、`7.0.4` 與 mainline `7.1`；OEM kernel 可能提前回補等效修正，因此不能只依版本字串判定。
+- 已有 Xiaomi 17 Pro Max（`popsicle`，Android 16 / kernel `6.12.23`）公開實機適配，該專案並表示使用同一 kernel 的 Xiaomi 17 / 17 Pro / 17 Ultra 亦已驗證；其他專案則提供依 `boot.img`、kernel layout 與裝置 profile 產生特定 payload 的框架。
+- `Root-My-Galaxy` 的 payload 清單包含 kernel `5.10.236` / `5.10.237`（Galaxy Z Fold4、A53）與 `5.15.189`（Galaxy S23 系列）等實機測試或測試中目標，顯示 5.10 / 5.15 分支並非只是理論上受影響。
 - 此漏洞可作為 temporary root、kernel control 或後續 LKM root 的第一階段，但本身不等於解鎖 Bootloader、繞過 AVB 或取得持久化 root。
 
 #### 1.7.2 公開狀態
@@ -289,6 +314,8 @@ GhostLock 是 Linux kernel `rtmutex` / `futex_requeue()` 路徑中的 Use-After-
 - Xiaomi 17 系列 Android 適配：<https://github.com/x-spy/CVE-2026-43499-popsicle>
 - Android arm64 適配框架：<https://github.com/Linuxoid-cn/CVE-2026-43499-Poc-Analysis>
 - Samsung Galaxy 適配工具鏈：<https://github.com/BuSung-dev/Root-My-Galaxy>
+- Root-My-Galaxy payload 與支援清單：<https://github.com/BuSung-dev/Root-My-Galaxy-Payloads>
+- 其他 Android 移植索引（不代表獨立驗證）：<https://github.com/fynks/awesome-temporary-root>
 
 ### 1.8 漏洞 8：Bad Epoll（CVE-2026-46242）
 
@@ -298,8 +325,10 @@ Bad Epoll 是 Linux kernel `epoll` / `eventpoll` 子系統中的 race-condition 
 #### 1.8.1 Android 影響評估
 
 - 漏洞自 Linux v6.4 引入，因此使用 6.6、6.12 等較新 kernel 基線且尚未回補修正的 Android 裝置屬於候選範圍。
+- 引入 commit 也曾被回補到上游 stable 分支：CVE 記錄將 `5.15.209` ～ `5.15.221` 與 `6.1.175` ～ `6.1.177` 列為受影響。因此合併了這些 LTS 版本的 5.15 / 6.1 GKI 也屬於候選範圍。
+- 已知上游修補邊界為 `5.15.222`、`6.1.178`、`6.6.144`、`6.12.95`、`6.18.33`、`7.0.10` 與 mainline `7.1`。
 - 作者已在 Pixel 10 的 v6.6+ kernel 上觸發 UAF，但截至公開說明所載，完整 Android root exploit 仍在開發中。
-- Pixel 8 與其他以原始 v6.1 為基線、且未回補引入 commit 的裝置不受此上游漏洞影響。
+- 研究 README 表示「Pixel 8 與其他 v6.1 裝置不受影響」，此說法只適用於未合併上述 `6.1.175` ～ `6.1.177` stable 版本、也未由 OEM 另行回補引入 commit 的 kernel。
 - OEM 可能選擇性 backport 引入或修補，因此最終仍須比對實際 kernel source、commit 與韌體版本，不能僅依 Android 版本或 `uname -r` 判定。
 
 #### 1.8.2 公開狀態
@@ -308,6 +337,7 @@ Bad Epoll 是 Linux kernel `epoll` / `eventpoll` 子系統中的 race-condition 
 | --- | --- |
 | 漏洞類型 | Linux Kernel epoll UAF / Local Privilege Escalation |
 | Linux exploit | 已公開，kernelCTF 目標已有完整利用鏈 |
+| 受影響分支 | v6.4+，以及回補引入 commit 的 `5.15.209` ～ `5.15.221`、`6.1.175` ～ `6.1.177` |
 | Android trigger | 已公開確認可在 Pixel 10 v6.6+ 觸發 UAF |
 | Android 完整 root exploit | 尚未公開完成 |
 | 是否直接解鎖 Bootloader | 否 |
@@ -361,6 +391,8 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 - `GhostSam` 公開列出的裝置目標包含 Galaxy S22、Galaxy S26 與 Galaxy Z Fold8；這是專案支援聲明，不代表同系列所有區域、SoC 與韌體都已獨立驗證。
 
 > 註：DirtyFrag 研究亦包含另一條 RxRPC page-cache write 路徑 `CVE-2026-43500`。本節與上述 Android 工具所指的是 XFRM / ESP 路徑的 `CVE-2026-43284`，兩者不應混為同一 CVE。
+>
+> 相關變體：Microsoft 另揭露名為 **Fragnesia** 的 DirtyFrag 變體 `CVE-2026-46300`（`net: skbuff: preserve shared-frag marker during coalescing`），同樣操控 page cache，但只走 esp / xfrm 路徑。CVE 記錄列出的修補邊界為 `5.10.257`、`5.15.208`、`6.1.174`、`6.6.141`、`6.12.91`、`6.18.33`、`7.0.10` 與 mainline `7.1`。Microsoft 表示該變體公開 exploit 已存在，但截至其更新時未觀察到野外利用。已修補 `CVE-2026-43284` 不代表也已修補 `CVE-2026-46300`。
 
 #### 1.10.1 Android 影響評估
 
@@ -386,6 +418,7 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 - DFRoot：<https://github.com/diabl0w/DFRoot>
 - GhostSam：<https://github.com/snothin/GhostSam>
 - Linux mainline 修補：<https://git.kernel.org/linus/f4c50a4034e62ab75f1d5cdd191dd5f9c77fdff4>
+- Fragnesia（CVE-2026-46300）CVE 記錄：<https://www.cve.org/CVERecord?id=CVE-2026-46300>
 - Microsoft DirtyFrag active-attack 研究：<https://www.microsoft.com/en-us/security/blog/2026/05/08/active-attack-dirty-frag-linux-vulnerability-expands-post-compromise-risk/>
 - NVD：<https://nvd.nist.gov/vuln/detail/CVE-2026-43284>
 
@@ -399,12 +432,15 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 
 | 裝置 / 專案 | 公開狀態 | 證據邊界 |
 | --- | --- | --- |
-| Pixel 10 Pro | NebuSec / CyberMeowfia 公開完整 exploit，指定 July 2026 Android 17 build | 原始公開驗證目標；結果仍綁定該 kernel 與 build |
+| Pixel 10 Pro | NebuSec / CyberMeowfia 公開完整 exploit，指定 July 2026 Android 17 build（`CP2A.260705.006`） | 原始公開驗證目標；結果仍綁定該 kernel 與 build |
 | Xiaomi 15 (`dada`) | 公開 exact-build adaptation，綁定 `OS4.0.0.8.XOCCNXM`、指定 fingerprint、kernel 與映像 hash | 專案宣稱提供當次開機 temporary root；本報告未獨立重現 |
 | Redmi K90 (`annibale`) | 公開 fork 宣稱已完成實機 full chain | README 仍保留上游 `dada` fingerprint、kernel 與部分 metadata，應先視為專案聲明並等待獨立交叉驗證 |
+| 其他 exact-build 移植 | `awesome-temporary-root` 另索引 OnePlus Pad 3（`OPD2415`）與 realme `RMX6699` 等 `6.6.118` 移植 | 僅為索引所列專案聲明，本報告未逐一核對 |
 
 #### 1.11.2 影響與限制
 
+- 問題由 Linux v5.7 的 commit `55e8c8eb2c7b` 引入。CVE 記錄列出的上游修補邊界為 `5.10.262`、`5.15.213`、`6.1.180`、`6.6.147`、`6.12.100`、`6.18.41`、`7.1.5` 與 mainline `7.2`。
+- `CVE-2026-64560` 與 1.12 的 `CVE-2026-98260` 都源自同一個引入 commit，但屬於不同的 race 與不同的修補（前者是 `timer_delete()` 與非 leader `exec()` 的競態，後者是 `exec()` 在 `de_thread()` 後失敗的清理順序）。已修補其中一個不代表另一個也已修補，兩者的 stable 修補版本亦不同。
 - 這不是只依 Android 版本或 kernel 大版本即可判定的通用 exploit。OEM backport、allocator 行為、頁面配置、offset、race 參數與 exact build 都會影響利用結果。
 - 公開移植專案已使其進入「積極適配 / 武器化」階段，但截至本次整理，尚未找到可將 `CVE-2026-64560` 明確標為已遭野外利用的官方證據。
 - 目前公開成果屬於 runtime kernel LPE / temporary root；它本身不直接解鎖 Bootloader，也不保證能跨重開機持久化。
@@ -430,6 +466,8 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 - Xiaomi 15 (`dada`) 適配：<https://github.com/quyicheng03-boop/xiaomi15-dada-cve-2026-64560>
 - Redmi K90 (`annibale`) 適配：<https://github.com/morannlx/RedmiK90-dada-cve-2026-64560>
 - NVD：<https://nvd.nist.gov/vuln/detail/CVE-2026-64560>
+- CVE 記錄：<https://www.cve.org/CVERecord?id=CVE-2026-64560>
+- 其他移植索引（不代表獨立驗證）：<https://github.com/fynks/awesome-temporary-root>
 
 ### 1.12 漏洞 12：CVE-2026-98260（POSIX CPU Timer / exec UAF）
 
@@ -439,11 +477,14 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 
 #### 1.12.1 影響版本與修補邊界
 
-以下為截至 2026-10-28 可由上游修補與公開分析交叉確認的分支邊界。OEM 可能自行回補等效修正，因此實際判斷仍應以 exact kernel source、boot image、commit 或廠商公告為準。
+以下為截至 2026-11-30 由 CVE 記錄與 stable 修補交叉確認的分支邊界。OEM 可能自行回補等效修正，因此實際判斷仍應以 exact kernel source、boot image、commit 或廠商公告為準。
 
 | Kernel 分支 | 公開整理的受影響範圍 | 已知上游修補邊界 |
 | --- | --- | --- |
-| 5.7 ～ 6.1（含 5.10 / 5.15 / 6.1 LTS） | 引入 commit 之後可能受影響 | 公開分析截至 2026-10-26 未在上述 LTS 找到對應 stable 回填；EOL 分支與 OEM kernel 均須直接檢查 patch |
+| 5.10 LTS | 至 `5.10.274` | `5.10.275` |
+| 5.15 LTS | 至 `5.15.225` | `5.15.226` |
+| 6.1 LTS | 至 `6.1.190` | `6.1.191` |
+| 5.7 ～ 5.9、5.11 ～ 5.14、5.16 ～ 5.19 等 EOL 分支 | 引入 commit 之後可能受影響 | 無上游 stable 修補；OEM kernel 須直接檢查是否回補 `acb03d388181` |
 | 6.2 ～ 6.6 | 至 `6.6.157` | `6.6.158` |
 | 6.7 ～ 6.12 | 至 `6.12.111` | `6.12.112` |
 | 6.13 ～ 6.18 | 至 `6.18.53` | `6.18.54` |
@@ -457,13 +498,15 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 | 裝置 / 專案 | 公開狀態 | 證據邊界 |
 | --- | --- | --- |
 | Galaxy S26 Ultra（`S948NKSS4BZIG`） | `InfinityCore` 作者表示已從 `untrusted_app` 取得完整 root | Android exploit 尚未公開；目前屬研究者原始報告，不是可下載的公開實作 |
-| Xiaomi Pad 9 Pro Max (`yingtian`) | `o3root` 公開完整 source、APK 與 KernelSU LKM chain，專案標示指定 HyperOS 4 build 已實機測試 | `Upstream documented`；本報告未獨立重現，且 payload 綁定 exact kernel / firmware |
-| Xiaomi 18 Fold (`lhasa`) | `o3root` 指出其 boot kernel 與 `yingtian` 目標完全相同 | 專案明確標示尚未實機測試，應列為 `Potentially affected` 而非已驗證 |
-| 其他 Xiaomi、OnePlus、vivo、XRING 與 Android 17 移植 | GitHub 已出現多個裝置特定 port、分析與半成品工具 | 數量增加代表漏洞正被積極移植，不代表每個 repository 都有獨立實機 root 證據 |
+| OnePlus Ace5 / 13R / 13 / 12、POCO X7 Pro (`rodin`) | `Shark` 公開 Shizuku 一鍵 temporary root 與 KernelSU-family late-load；README 標示 Ace5、13R、POCO X7 Pro 等指定 kernel 已實機驗證（3/3 cold boots） | `Upstream documented`；本報告未獨立重現。同 kernel 字串的 POCO F7、POCO X8 Pro Max 等裝置仍被上游標示為 experimental |
+| Xiaomi 17 Pro Max (`popsicle`) | `CVE-2026-98260-Xiaomi-17-Pro-Max` 公開 root + KernelSU 腳本，README 標示 `OS4.0.4.0` ～ `OS4.0.6.0.XPBCNXM`（kernel `6.12.69`）已實機驗證 | `Upstream documented`；綁定 exact kernel，本報告未獨立重現 |
+| Galaxy S24 (`SM-S921N`) | `SamTimer` 公開 Shizuku app 與 KernelSU-Next late-load，README 標示已在 `6.1.162-android14-11` / One UI 9 測試 | `Upstream documented`；單一機型、單一 kernel 的專案聲明 |
+| Xiaomi Pad 9 Pro Max (`yingtian`) / Xiaomi 18 Fold (`lhasa`) | `o3root` 曾公開 Shizuku → `uid=0` → KernelSU LKM 的完整專案（`yingtian` 標示 `OS4.0.16.0.XBMCNXM` 實機測試；`lhasa` 僅因 boot kernel 相同而推定適用、未實機測試） | **原 repository 與作者帳號已於 2026-11-30 確認為 404**，僅剩 2026-10-25 的 Wayback 快照；不再作為可取得的公開實作，`lhasa` 維持 `Potentially affected` |
+| 其他 Xiaomi、OnePlus、vivo、Honor、XRING 與 Android 17 移植 | GitHub 已出現多個裝置特定 port、分析與半成品工具，可由 `awesome-temporary-root` 索引查找 | 數量增加代表漏洞正被積極移植，不代表每個 repository 都有獨立實機 root 證據 |
 
 `villager1314/CVE-2026-98260-Analysis` 提供 Linux / Android NDK 競態觸發器、修補整理與分支分析，但專案明確說明其 PoC 不包含 heap spray、物件占位或權限提升原語，且尚未在真實 KASAN kernel 完成回歸驗證。因此它應歸類為「公開 trigger / patch-state validation」，不能單獨當成 Android root exploit 證據。
 
-相較之下，`o3root` 已公開從 shell / Shizuku 執行環境進入 `uid=0`、載入 KernelSU-family LKM 並提供 current-boot root 的完整專案。這使 `CVE-2026-98260` 的公開狀態可由「Android 可能受影響」上修為「已有公開 Android 完整利用鏈與 exact-build 實機適配」。其結果仍是 temporary root；重新開機後失效，也不等於 Bootloader 已解鎖、AVB 已繞過或已取得持久化 root。
+相較之下，`Shark`、`CVE-2026-98260-Xiaomi-17-Pro-Max` 與 `SamTimer` 等專案已公開從 shell / Shizuku 執行環境進入 `uid=0`、載入 KernelSU-family LKM 並提供 current-boot root 的完整實作，且各自標示指定 build 的實機結果。這使 `CVE-2026-98260` 的公開狀態可由「Android 可能受影響」上修為「已有公開 Android 完整利用鏈與 exact-build 實機適配」。原先作為主要證據的 `o3root` 已下架，因此本節改以上述仍可取得的專案為依據。其結果仍是 temporary root；重新開機後失效，也不等於 Bootloader 已解鎖、AVB 已繞過或已取得持久化 root。
 
 #### 1.12.3 公開狀態
 
@@ -472,7 +515,7 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 | 漏洞類型 | Linux Kernel POSIX CPU Timer UAF / Local Privilege Escalation |
 | Linux 完整 LPE | 已公開 |
 | Android trigger / reproducer | 已公開 |
-| Android 完整利用鏈 | 已公開，已有 Xiaomi exact-build 工具鏈；另有研究者回報 Galaxy S26 Ultra 成功案例 |
+| Android 完整利用鏈 | 已公開，已有 OnePlus、POCO、Xiaomi 與 Samsung exact-build 工具鏈；另有研究者回報 Galaxy S26 Ultra 成功案例（`o3root` 已下架） |
 | 是否通用 | 否，仍需逐裝置、逐韌體、逐 kernel 適配 |
 | 是否直接解鎖 Bootloader | 否 |
 | 報告定位 | Kernel LPE / Temporary Root / 積極武器化中的 Android N-day |
@@ -481,12 +524,20 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 
 - 原始研究與 Android 實機聲明：<https://github.com/V4bel/InfinityCore>
 - Linux / Android 觸發器與版本分析：<https://github.com/villager1314/CVE-2026-98260-Analysis>
-- Xiaomi Android 完整利用鏈：<https://github.com/zsw125/o3root>
+- OnePlus / POCO Android 完整利用鏈（Shark）：<https://github.com/kpgc10kai/Shark-en>
+- Xiaomi 17 Pro Max Android 完整利用鏈：<https://github.com/starriv/CVE-2026-98260-Xiaomi-17-Pro-Max>
+- Samsung Galaxy S24 Android 完整利用鏈（SamTimer）：<https://github.com/Leo141212/SamTimer>
+- `o3root`（已下架，僅存 Wayback 快照）：<http://web.archive.org/web/20261025135217/https://github.com/zsw125/o3root>
+- CVE 記錄：<https://www.cve.org/CVERecord?id=CVE-2026-98260>
 - Linux mainline 修補：<https://git.kernel.org/stable/c/acb03d3881818581052924a9bbbe92b8741ed448>
+- Linux 5.10 stable 修補：<https://git.kernel.org/stable/c/b2a912ac5287ec6228f5c49f476b4e73123a90f0>
+- Linux 5.15 stable 修補：<https://git.kernel.org/stable/c/e6a5144198a59a42ec8f10b01c53dd50a031db53>
+- Linux 6.1 stable 修補：<https://git.kernel.org/stable/c/f6c93e8ecaaf12959b7ef6eb611351001db2ff5d>
 - Linux 6.6 stable 修補：<https://git.kernel.org/stable/c/6f1977cea3e85cd8ab55fb337d3e1725fe61d1ce>
 - Linux 6.12 stable 修補：<https://git.kernel.org/stable/c/d9ae467e617ca29b825493a362bf0d75ad5f4ac3>
 - Linux 6.18 stable 修補：<https://git.kernel.org/stable/c/75aa08b93c65766040f9ca99f41ac85ad22596b6>
 - Linux 7.2 stable 修補：<https://git.kernel.org/stable/c/d602877baf36c43c788a5f472c977e0be414029f>
+- awesome-temporary-root 裝置與 loader 索引（僅作為後續 port 發現入口，不代表獨立驗證）：<https://github.com/fynks/awesome-temporary-root>
 - GitHub repository 搜尋（僅作為後續 port 發現入口，不代表獨立驗證）：<https://github.com/search?q=CVE-2026-98260&type=repositories>
 
 ## 2. 可能被利用的後續攻擊手法
@@ -719,11 +770,12 @@ flowchart TD
 
 - 主要公開焦點集中在 **Snapdragon 8 Elite Gen 5** 與 Android 16 / GBL 架構裝置。
 - 公開報導提到 Xiaomi 17 series、Redmi K90 Pro Max、POCO F8 Ultra 等裝置已有相關解鎖案例。
-- Samsung 等採用自家 bootloader 實作的裝置，是否受影響需另行判斷，不能直接套用 Qualcomm ABL / GBL 鏈的結論。
+- Qualcomm 在 Android Authority 更新的聲明中，將 GBL 相關研究歸功於 Xiaomi ShadowBlade Security Lab 的協調揭露，並表示修補已於 2026 年 3 月初提供給廠商；實際到達終端仍取決於各 OEM 的更新時程。
+- Samsung 等採用自家 bootloader 實作（S-Boot）的裝置，是否受影響需另行判斷，不能直接套用 Qualcomm ABL / GBL 鏈的結論。
 
 參考資料：
 
-- gbl_root_canoe：<https://github.com/superturtlee/gbl_root_canoe>
+- gbl_root_canoe：<https://github.com/SuperTurtleDev/gbl_root_canoe>
 - Android Authority：<https://www.androidauthority.com/qualcomm-snapdragon-8-elite-gbl-exploit-bootloader-unlock-3648651/>
 - Android GBL overview：<https://source.android.com/docs/core/architecture/bootloader/generic-bootloader>
 - GBL fastboot：<https://android.googlesource.com/platform/bootable/libbootloader/+/refs/heads/main/gbl/docs/gbl_fastboot.md>
@@ -827,14 +879,16 @@ flowchart TD
 
 #### 2.5.4 目前觀察
 
-- `qualcomm_avb_exploit_poc` README 提到已在 Redmi 14R（flame，Snapdragon 4 Gen 2）測試，並預期可能影響其他使用 vulnerable ABL build 的 Qualcomm 裝置。
+- `qualcomm_avb_exploit_poc` README 提到已在 Redmi 14R（flame，Snapdragon 4 Gen 2）測試，並預期可能影響其他使用 vulnerable ABL build 的 Qualcomm 裝置。該 repository 已於 2026-09-21 封存。
+- 上游狀態（2026-11-30 核對）：五個 Linuxoid-cn `Mi*-Unlocker` repository 均已於 2026-07-17 封存，本節內容作為歷史研究與支援快照保留，不應預期上游持續維護。
+- `Mi8E-Unlocker` / `Mi8G2-Unlocker` README 將支援範圍標為安全補丁 `2026-02-01` 及以前，並說明之後的補丁已修復其使用的 SELinux 提權路徑；`Mi8sG3orMi7pG3-Unlocker` 則表示不受補丁限制。
 - 目前在酷安論壇上已發現使用此類漏洞已成功解鎖 Snapdragon 8 Gen 2, Snapdragon 8 Gen 3 與 Snapdragon 8 Elite 裝置的討論。
 - Linuxoid-cn 系列專案顯示此鏈已被封裝成多個 SoC 與機型專用工具；其差異主要落在 temporary-root 來源、factory / engineering ABL、GPT layout、`Ennea.img` 與 Keymaster / RPMB 結構適配。
 - 公開 `Mi8sG4-Unlocker` 腳本可確認其中一種實作是：先取得 permissive 與 Xiaomi 高權限服務寫入能力、暫時寫入 engineering ABL，再由 engineering fastboot 套用 unlock GPT、boot `Ennea.img`，最後恢復原始 GPT。其他 Release 可能採用 factory ADB、不同 root primitive 或 EDL 路徑，不應假設五個專案逐條命令完全一致。
 
 參考資料：
 
-- qualcomm_avb_exploit_poc：<https://github.com/atlas4381/qualcomm_avb_exploit_poc>
+- qualcomm_avb_exploit_poc（已封存）：<https://github.com/atlas4381/qualcomm_avb_exploit_poc>
 - qualcomm_noavb_exploit_common：<https://github.com/kasnria001/qualcomm_noavb_exploit_common>
 - 修補提交：<https://git.codelinaro.org/clo/la/abl/tianocore/edk2/-/commit/1b2e5f9c4e95db4c74570b828d047e45f9f426d1>
 - Mi8G3-Unlocker：<https://github.com/Linuxoid-cn/Mi8G3-Unlocker>
@@ -942,8 +996,8 @@ flowchart TD
 #### 2.6.5 公開狀態與 CVE 對應
 
 - `lkpatcher` 已公開 cert bypass 的 `override` / `wrap` 實作，以及 fastboot、dm-verity、orange / red state 等 LK patch 類別。
-- `pwnage24mtk` 將該 ASN.1 憑證解析問題描述為與 `CVE-2023-20696` 類似，並分別說明舊 V5 / V6 與新 V6 parser 的利用差異。
-- 目前不宜直接把新版 `override` 變體標記為 `CVE-2023-20696`；截至目前公開專案未提供可明確對應新版變體的正式 CVE 編號。
+- `pwnage24mtk` 將該 ASN.1 憑證解析問題描述為與 `CVE-2023-20696` 類似並標示「Patched」，README 同時列出 `CVE-2023-20696` 與 `CVE-2025-20730`，並分別說明舊 V5 / V6 與新 V6 parser 的利用差異。
+- `CVE-2025-20730` 為 MediaTek 2025 年 11 月公告的 Preloader insecure default value 權限提升（需已取得 System 權限），影響 MT6739 ～ MT6991 等多款晶片；`CVE-2023-20696` 官方描述則是 Preloader 缺少邊界檢查的 out-of-bounds write。兩者的官方描述都未直接提到 ASN.1 / `cert2` 解析，`pwnage24mtk` 也未說明哪個 CVE 對應 V5 / V6 哪一種變體，因此本報告將其視為「上游列出的相關 CVE」，不直接把 `override` 或 `wrap` 變體標記為任一 CVE。
 - `lkpatcher` README 仍指出部分流程需要先處理 `seccfg`，且使用 SBC 的裝置可能不受支援，顯示實際可利用性仍須逐裝置與逐韌體驗證。
 
 參考資料：
@@ -954,6 +1008,8 @@ flowchart TD
 - pwnage24mtk：<https://github.com/kasnria001/pwnage24mtk>
 - fenrir：<https://github.com/R0rt1z2/fenrir>
 - CVE-2023-20696：<https://nvd.nist.gov/vuln/detail/CVE-2023-20696>
+- CVE-2025-20730：<https://www.cve.org/CVERecord?id=CVE-2025-20730>
+- MediaTek Product Security Bulletin（2025-11）：<https://corp.mediatek.com/product-security-bulletin/November-2025>
 - AOSP Device state：<https://source.android.com/docs/security/features/verifiedboot/device-state>
 - AOSP Locking and unlocking the bootloader：<https://source.android.com/docs/core/architecture/bootloader/locking_unlocking>
 - Xiaomi 官方 Bootloader 解鎖說明：<https://www.mi.com/tw/support/faq/details/KA-21069/>
@@ -1173,11 +1229,11 @@ flowchart TD
 | bixi      | Xiaomi MIX Flip 2             | Snapdragon 8 Elite    | N/A | N/A | ABL Cmdline Injection | Unverified | |
 | babylon   | Xiaomi MIX Fold 3             | Snapdragon 8 Gen 2    | N/A | N/A | ABL Cmdline Injection | Unverified | |
 | goku      | Xiaomi MIX Fold 4             | Snapdragon 8 Gen 3    | N/A | N/A | ABL Cmdline Injection | Unverified | |
-| marble    | Redmi Note 12 Turbo / POCO F5     | Snapdragon 7+ Gen 2   | Android 15 | 2026-05-01 | CVE-2025-21479 | Verified / Tested | |
+| marble    | Redmi Note 12 Turbo / POCO F5     | Snapdragon 7+ Gen 2   | Android 15 | 2026-05-01 | CVE-2025-21479 | Verified / Tested | 安全補丁晚於 Qualcomm 2025-06 修補仍可重現 |
 | sapphiren | Redmi Note 13 NFC                 | Snapdragon 685        | Android 15 | 2026-01-01 | ABL Cmdline Injection | Verified / Tested | |
 | creek     | Redmi 15 / POCO M7                | Snapdragon 685        | Android 15 | 2026-01-01 | ABL Cmdline Injection | Verified / Tested | |
 | spring    | Redmi 15R 5G/Redmi 15 5G/M7 Plus/M8s 5G/POCO M7 Plus 5G | Snapdragon 6s Gen 3 | Android 15 | 2025-09-01 | ABL Cmdline Injection | Verified / Tested | 黑屏無畫面 |
-| kunzite   | Redmi Note 15 5G                  | Snapdragon 6 Gen 3    | Android 15 | 2026-02-01 | ABL Cmdline Injection | Verified / Tested | 黑屏無畫面 |
+| kunzite   | Redmi Note 15 5G                  | Snapdragon 6 Gen 3    | Android 15 | 2026-02-01 | ABL Cmdline Injection | Verified / Tested | 黑屏無畫面；2026-02-01 安全補丁仍可利用 |
 | ingres    | Redmi K50 Gaming / POCO F4 GT     | Snapdragon 8 Gen 1    | Android 14 | 2025-04-01 | CVE-2025-21479 | Tested - Not reproduced | |
 | diting    | Redmi K50 Ultra / Xiaomi 12T Pro  | Snapdragon 8+ Gen 1   | Android 15 | 2025-05-01 | CVE-2025-21479 | Verified / Tested | |
 | mondrian  | Redmi K60 / POCO F5 Pro           | Snapdragon 8+ Gen 1   | Android 15 | 2026-02-01 | CVE-2025-21479 | Verified / Tested | |
@@ -1261,7 +1317,7 @@ flowchart TD
 
 ### 3.5 Snapdragon 8 Elite Gen 5 / Snapdragon 8 Gen 5 GBL 候選裝置
 
-以下裝置使用 `gbl_root_canoe` 指定的 Snapdragon 8 Elite Gen 5 / Snapdragon 8 Gen 5 平台，並曾被公開專案或相關資料提及，但尚未由本報告逐一獨立驗證（來源見 1.3）。SoC 符合只代表通過第一層篩選，仍須確認 ABL 是否保留 GBL 漏洞、是否啟用 Baseband Guard，以及具體韌體與修補狀態：
+以下裝置使用 `gbl_root_canoe` 指定的 Snapdragon 8 Elite Gen 5 / Snapdragon 8 Gen 5 平台，並曾被公開專案或相關資料提及，但尚未由本報告逐一獨立驗證（來源見 1.3 與 2.4）。SoC 符合只代表通過第一層篩選，仍須確認 ABL 是否保留 GBL 漏洞、是否啟用 Baseband Guard，以及具體韌體與修補狀態；`gbl_root_canoe` 上游部署本身另要求 Bootloader 已解鎖並已取得 root：
 
 > 證據狀態：`Potentially affected` / `Unverified`。
 
