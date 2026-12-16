@@ -53,9 +53,9 @@
 - 專案：<https://github.com/fynks/awesome-temporary-root>（MIT License）
 - 網頁版索引：<https://awesome-temporary-root.pages.dev>
 
-> 證據狀態：`Upstream documented` / `Community reported`。本節為 2026-11-30 的整理快照，僅摘要其定位與用途，不轉載其裝置表。
+> 證據狀態：`Upstream documented` / `Community reported`。本節為 2026-12-16 的整理快照，僅摘要其定位與用途，不轉載其裝置表。
 
-`awesome-temporary-root` 是社群維護的 temporary root 資源清單，聚焦「在 locked Bootloader 上取得當次開機 root」。內容依品牌整理 DirtyFrag、GhostLock、`CVE-2026-98260`、`CVE-2026-64560`、`CVE-2025-21479` 等 loader 與裝置特定移植，並收錄 KernelSU-family manager、相容模組、韌體與復原資源、FAQ，以及另列的 Bootloader 解鎖 / boot-chain 工具（如 `gbl_root_canoe`、NO_AVB、`oppo-mtk-fastboot-unlock`、`kaeru` / `fenrir`）。
+`awesome-temporary-root` 是社群維護的 temporary root 資源清單，聚焦「在 locked Bootloader 上取得當次開機 root」。內容依品牌整理 DirtyFrag、GhostLock、`CVE-2026-98260`、`CVE-2026-64560`、`CVE-2026-99491`、`CVE-2025-21479` 等 loader 與裝置特定移植，並收錄 KernelSU-family manager、相容模組、韌體與復原資源、FAQ，以及另列的 Bootloader 解鎖 / boot-chain 工具（如 `gbl_root_canoe`、NO_AVB、`oppo-mtk-fastboot-unlock`、`kaeru` / `fenrir`）。
 
 與本報告的分工：
 
@@ -539,6 +539,82 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 - Linux 7.2 stable 修補：<https://git.kernel.org/stable/c/d602877baf36c43c788a5f472c977e0be414029f>
 - awesome-temporary-root 裝置與 loader 索引（僅作為後續 port 發現入口，不代表獨立驗證）：<https://github.com/fynks/awesome-temporary-root>
 - GitHub repository 搜尋（僅作為後續 port 發現入口，不代表獨立驗證）：<https://github.com/search?q=CVE-2026-98260&type=repositories>
+
+### 1.13 漏洞 13：CVE-2026-99491（Wacom HID sibling `touch_input` UAF）
+
+`CVE-2026-99491` 是 Linux kernel Wacom HID driver 中的 Time-of-Check to Time-of-Use（TOCTOU）Use-After-Free。`wacom_intuos_pad()` 會在 interrupt context 中無鎖讀取共享的 `touch_input`；若同組的 Touch sibling device 同時被移除，`wacom_remove_shared_data()` 可能在讀取端尚未結束時清除共享指標，導致讀取端在對應的 `input_dev` 釋放後仍存取該物件。
+
+上游修補以 RCU 保護 `touch_input`：reader 改用 `rcu_dereference()`，writer 使用 `rcu_assign_pointer()`，移除路徑則以 `synchronize_rcu()` 等待既有 reader 結束，並補強 sibling probe / assignment 的序列化。
+
+#### 1.13.1 Android 可達性與利用鏈邊界
+
+依公開 Android 移植專案的作者記錄，在部分 kernel / SELinux policy 中，`shell` domain 可透過 `/dev/uhid` 建立虛擬 Wacom stylus / touch sibling 組合，控制裝置移除與後續 report 的時序，將此 UAF 發展為 kernel write primitive、temporary `uid 0` 或 KernelSU-family LKM late-load。
+
+上述專案回報的結果限於 **指定 build 上的 shell-to-kernel LPE**。本報告未獨立重現，無法據此推論一般 Android App 或所有 GKI 裝置均受相同影響。適用性評估仍需核對下列條件。
+
+- kernel 包含受影響的 Wacom HID 程式路徑，且尚未回補等效修正；
+- `CONFIG_UHID`、Wacom HID driver 與相關 input event 介面存在；
+- ADB / Shizuku 所取得的 `shell` domain 可存取 `/dev/uhid` 與利用鏈所需介面；
+- heap reclaim、結構 layout、KASLR、CFI / PAN、SELinux 與 OEM guard 條件符合該 exact build 的 profile。
+
+`CVE-2026-98499` 是另一項 Wacom HID 越界讀取問題，涉及資訊洩漏。部分專案同時引用這兩個 CVE，但兩者的影響及修補紀錄應分開追蹤。單憑 `CVE-2026-98499` 的紀錄無法確認已取得 root。
+
+#### 1.13.2 影響版本與上游修補邊界
+
+Linux CNA 記錄顯示，相關變更自 Linux 主線 3.14 引入，另回補至 3.13 系列的 3.13.8。下表分列各分支首次納入上游修正的版本。採用 Linux 4.x 或 5.4 等較舊核心的 Android 裝置仍須核對廠商原始碼與回補紀錄，不能因未列於表內就判定不受影響。
+
+| Kernel 分支 | 公開整理的受影響範圍 | 已知上游修補邊界 |
+| --- | --- | --- |
+| 5.10 LTS | 至 `5.10.274` | `5.10.275` |
+| 5.15 LTS | 至 `5.15.225` | `5.15.226` |
+| 6.1 LTS | 至 `6.1.192` | `6.1.193` |
+| 6.6 LTS | 至 `6.6.162` | `6.6.163` |
+| 6.12 LTS | 至 `6.12.116` | `6.12.117` |
+| 6.18 LTS | 至 `6.18.60` | `6.18.61` |
+| 7.3 | 至 `7.3.1` | `7.3.2` |
+| mainline | 自 `3.14` 引入，至 `7.4-rc1` 前 | `7.4-rc1` |
+
+> 注意：Android OEM 可能提前回補修正，也可能保留舊版 Wacom driver；實際判斷應以 exact kernel source、boot image、修補 commit 或廠商公告為準，而不是只比較 `uname -r`。
+
+#### 1.13.3 Android 公開利用狀態
+
+| 裝置 / 專案 | 公開狀態 | 證據邊界 |
+| --- | --- | --- |
+| Redmi K70 (`vermeer`) | `woshigenm/CVE-2026-99491` 公開 5.15.178 full exploit，README 記錄 temporary KernelSU root | `Upstream documented`；單一 kernel / build，本報告未獨立重現 |
+| OnePlus 16 (`PYB110`) | `Yunnijian/CVE-2026-99491` 公開 6.18.21 兩個 build 的 end-to-end 實測與 KernelSU late-load | `Upstream documented`；需使用對應 profile，本報告未獨立重現 |
+| iQOO 15 (`PD2505`) | 同一專案另提供 6.12.58 port | `Upstream documented`；裝置與 kernel 特定移植 |
+| `YLP-W00` / MagicOS 11 | `CVE-2026-99491-FANXIAOCHAO` 公開 6.12.58 的 `shell` → `uid 0` / optional KernelSU 實作 | `Upstream documented`；本報告未獨立重現 |
+| `uhidroot` | 提供 `CVE-2026-99491` + `CVE-2026-98499`、boot image profile 產生與多 build 設定的整合工具 | 屬公開工具作者聲明；profile 數量與成功率不等於本專案獨立驗證 |
+| 其他 exact-build port | 社群索引另列 Redmi K50 Ultra (`diting`) 與 PICO Space Pro (`swan`) 等移植 | `Community reported` / `Upstream documented`；應回到各原始專案核對 |
+
+公開成果定位為當次開機的 kernel LPE / temporary root。它不會自動解鎖 Bootloader、不代表 AVB 已被繞過，也不保證重新開機後仍保有 root。
+
+#### 1.13.4 公開狀態
+
+| 項目 | 狀態 |
+| --- | --- |
+| 漏洞類型 | Linux Kernel Wacom HID TOCTOU UAF / Local Privilege Escalation |
+| 公開 PoC / exploit | 已公開，包含 Android full exploit 與整合工具 |
+| 已公開 Android 起點 | 主要為 ADB / Shizuku `shell` domain，不是已證明的通用 `untrusted_app` 入口 |
+| Android 實機適配 | 上游作者回報 Linux 5.15、6.12、6.18 的特定 build 案例，本報告未獨立重現 |
+| 是否通用 | 否，需逐裝置、逐韌體、逐 kernel profile 適配 |
+| 已確認野外利用 | 未確認 |
+| 是否直接解鎖 Bootloader | 否 |
+| 報告定位 | Kernel LPE / Temporary Root / Android 特定版本的公開移植紀錄 |
+
+參考資料：
+
+- CVE 記錄：<https://www.cve.org/CVERecord?id=CVE-2026-99491>
+- Debian kernel stable 修補矩陣：<https://kernel-team.pages.debian.net/kernel-sec/CVE-2026-99491.html>
+- Linux 5.15.226 官方變更紀錄（Debian 矩陣未列 5.15 分支）：<https://cdn.kernel.org/pub/linux/kernel/v5.x/ChangeLog-5.15.226>
+- Red Hat 漏洞描述與風險評估：<https://access.redhat.com/security/cve/cve-2026-99491>
+- Linux mainline 修補：<https://git.kernel.org/stable/c/ef32877368a7013c060ef6bd03a30b6da2fe0c41>
+- 5.15 Android exploit（Redmi K70）：<https://github.com/woshigenm/CVE-2026-99491>
+- 6.18 / 6.12 Android ports（OnePlus 16 / iQOO 15）：<https://github.com/Yunnijian/CVE-2026-99491>
+- 6.12 Android port（`YLP-W00`）：<https://github.com/Aoki-Shinshi/CVE-2026-99491-FANXIAOCHAO>
+- 多 build 整合工具：<https://github.com/aapplle/uhidroot>
+- `CVE-2026-98499` 資訊洩漏說明：<https://access.redhat.com/security/cve/cve-2026-98499>
+- 其他移植索引（不代表獨立驗證）：<https://github.com/fynks/awesome-temporary-root>
 
 ## 2. 可能被利用的後續攻擊手法
 

@@ -66,7 +66,7 @@ Maintenance includes:
 - Project: [fynks/awesome-temporary-root](https://github.com/fynks/awesome-temporary-root) (MIT License)
 - Web index: <https://awesome-temporary-root.pages.dev>
 
-`awesome-temporary-root` is a community-maintained resource list for current-boot root on locked bootloaders. It indexes DirtyFrag, GhostLock, CVE-2026-98260, CVE-2026-64560, and CVE-2025-21479 loaders and device-specific ports by brand, together with KernelSU-family managers, compatible modules, firmware and recovery resources, an FAQ, and a separate list of bootloader-unlock and boot-chain tools.
+`awesome-temporary-root` is a community-maintained resource list for current-boot root on locked bootloaders. It indexes DirtyFrag, GhostLock, CVE-2026-98260, CVE-2026-64560, CVE-2026-99491, and CVE-2025-21479 loaders and device-specific ports by brand, together with KernelSU-family managers, compatible modules, firmware and recovery resources, an FAQ, and a separate list of bootloader-unlock and boot-chain tools.
 
 It answers "which loader supports which exact model, build, and `uname -r`", while this project focuses on vulnerability mechanics, attack-chain position, upstream patch boundaries, and evidence classification. Its device tables are upstream claims or user reports; this project uses them only as a discovery index and does not promote them to `Verified / Tested`. The list itself warns that multi-device repacks can bundle extra code, so loaders should be obtained from their original upstream projects.
 
@@ -88,6 +88,7 @@ This table is an index. See the matching section in the [canonical report](READM
 | 1.10 | CVE-2026-43284, DirtyFrag | Linux XFRM / ESP page-cache write | Public Android-oriented chains and KMI-specific tooling exist; the related Fragnesia variant (CVE-2026-46300) has separate fixes | `Upstream documented`; support remains KMI and firmware specific |
 | 1.11 | CVE-2026-64560 | POSIX CPU timer non-leader exec use-after-free | Public Xiaomi-oriented ports show active N-day adaptation; shares the introducing commit with CVE-2026-98260 but is a separate bug with separate fixes | `Upstream documented`; confirmed in-the-wild use is not established here |
 | 1.12 | CVE-2026-98260 | POSIX CPU timer cleanup use-after-free after non-leader `exec()` | Public Linux LPE and Android exact-build root / KernelSU chains now exist; upstream fixes now cover 5.10, 5.15, and 6.1 LTS | `Upstream documented`; public Android exploitation is profile and firmware specific |
+| 1.13 | CVE-2026-99491 | Linux Wacom HID sibling `touch_input` TOCTOU use-after-free | Project authors report shell-to-kernel privilege escalation on specific Android builds running Linux 5.15, 6.12, or 6.18. Some reports also cite CVE-2026-98499, a separate information disclosure issue | `Upstream documented`; exact-device results are not independently reproduced here |
 
 ### 1.1 CVE-2025-21479 references
 
@@ -127,7 +128,7 @@ The canonical report contains an independently written factual snapshot dated 20
 
 `fenrir` was archived by its owner on 2026-09-20 and is marked deprecated. Its support information is retained as a historical snapshot. The `kaeru` fake-lock matrix is based on source review at a pinned commit and is not treated as device testing.
 
-### 1.6-1.12 kernel and graphics references
+### 1.6-1.13 kernel and graphics references
 
 - [Dirty Pipe technical write-up](https://dirtypipe.cm4all.com/)
 - [DirtyPipe-Android](https://github.com/polygraphene/DirtyPipe-Android)
@@ -148,8 +149,18 @@ The canonical report contains an independently written factual snapshot dated 20
 - [o3root Wayback snapshot (repository removed)](http://web.archive.org/web/20261025135217/https://github.com/zsw125/o3root)
 - [CVE-2026-98260 record](https://www.cve.org/CVERecord?id=CVE-2026-98260)
 - [CVE-2026-98260 mainline fix](https://git.kernel.org/stable/c/acb03d3881818581052924a9bbbe92b8741ed448)
+- [CVE-2026-99491 record](https://www.cve.org/CVERecord?id=CVE-2026-99491)
+- [CVE-2026-99491 stable fix matrix](https://kernel-team.pages.debian.net/kernel-sec/CVE-2026-99491.html)
+- [Linux 5.15.226 changelog](https://cdn.kernel.org/pub/linux/kernel/v5.x/ChangeLog-5.15.226) (the Debian matrix omits the 5.15 branch)
+- [CVE-2026-98499 record](https://www.cve.org/CVERecord?id=CVE-2026-98499)
+- [CVE-2026-99491 Android 5.15 exploit](https://github.com/woshigenm/CVE-2026-99491)
+- [CVE-2026-99491 Android 6.18 / 6.12 ports](https://github.com/Yunnijian/CVE-2026-99491)
+- [CVE-2026-99491 YLP-W00 port](https://github.com/Aoki-Shinshi/CVE-2026-99491-FANXIAOCHAO)
+- [uhidroot combined CVE-2026-99491 / CVE-2026-98499 tool](https://github.com/aapplle/uhidroot)
 
 For CVE-2026-98260, a vulnerable version range indicates that the affected code path may be present; it does not prove that a generic Android exploit works on every GKI device. Upstream stable fixes are now available for 5.10.275, 5.15.226, 6.1.191, 6.6.158, 6.12.112, 6.18.54, and 7.2.8. OEM backports, allocator behavior, mitigations, and exact-build offsets remain decisive. Public projects such as `Shark`, the Xiaomi 17 Pro Max chain, and `SamTimer` document exact-build current-boot root and KernelSU chains, while the original researcher reports a Galaxy S26 Ultra `untrusted_app`-to-root result whose Android exploit source has not yet been released. The previously cited `o3root` repository and its owner account returned 404 on 2026-11-30 and are no longer treated as an available public implementation.
+
+Linux introduced the change associated with CVE-2026-99491 in mainline 3.14 and backported it to 3.13.8. The first fixed stable releases are 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61, and 7.3.2. The mainline fix first appeared in 7.4-rc1. Vendor kernels may include earlier backports. The Android results come from project authors and apply to the specific builds they describe. This report has not independently reproduced those results or confirmed a general path from an ordinary Android app to root. CVE-2026-98499 is a separate Wacom HID out-of-bounds read with its own patch history.
 
 ## 2. Potential follow-on attack techniques
 
