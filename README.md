@@ -780,59 +780,75 @@ flowchart TD
 | 常見前提 | 已能影響本機檢查流程、系統屬性、回傳結果或執行環境 |
 | 風險重點 | 本機檢查可能被誤導，錯判裝置仍處於可信或未修改狀態 |
 
-### 2.2 中間人 / 轉送攻擊：Key Attestation 驗證流程干擾
+<a name="22-中間人--轉送攻擊key-attestation-驗證流程干擾"></a>
 
-本節以 [vocolboy/RemoteKeyAttestation](https://github.com/vocolboy/RemoteKeyAttestation) 為例，討論遠端金鑰證明（RKA）的請求與回應轉送。即使簽章有效，驗證方仍須確認回應是否來自本次請求所指定的裝置。
+### 2.2 中間人與轉送攻擊（Remote Key Attestation，RKA）
 
-> **RKP 的角色**　在採用[遠端金鑰佈建（RKP）](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/main/security/rkp/README.md#certificate-provisioning-flow)的裝置上，安全元件透過 KeyMint 在裝置內產生證明金鑰對。RKP 後端驗證憑證簽署請求（CSR），再為公鑰簽發憑證。[金鑰證明（Key Attestation）](https://source.android.com/docs/security/features/keystore/attestation)則把本次 challenge 與待證明金鑰的屬性寫入證明憑證。
+**證明有效，能否確定接受檢查的就是發起請求的那台裝置？** 本節以 [vocolboy/RemoteKeyAttestation](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.zh.md) 為例，討論裝置端的中間人轉送風險。本文沿用該專案對 RKA 的稱呼。
 
-此類研究重點在於 Remote Key Attestation / Key Attestation 驗證流程中的信任邊界。  
-攻擊者可能嘗試介入 App、驗證服務與 attestation 結果之間的傳輸或處理流程，使驗證方收到被替換、重放、轉發或不符合原始裝置狀態的結果。
+#### 2.2.1 公開研究與示範結果
 
-在這類情境中，風險重點在於驗證流程是否完整綁定：
+[作者的示範紀錄](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.zh.md#L17-L40)標示測試日期為 2026-02-07。作者稱測試裝置的 Bootloader 已解鎖，示範使用自訂的 TrickyStore 與遠端簽署服務。以下是作者報告的兩組觀察（`Upstream documented`），本專案尚未獨立重現。
 
-- challenge / nonce 是否不可重放
-- 回傳結果是否與當次請求、帳號、裝置與 App 身分綁定
-- 憑證鏈與硬體信任來源是否被正確驗證
-- App 與遠端服務之間的傳輸與回應是否可被插入或替換
-- 驗證服務是否只相信用戶端回報，而沒有在伺服器端重新驗證 attestation statement
+| 觀察來源 | 作者記載 | 判讀限制 |
+| --- | --- | --- |
+| Google Play Integrity API Checker | 起初只顯示 `BASIC`，後來顯示 `STRONG_INTEGRITY`。 | 這是作者對示範畫面的描述。[Google API](https://developer.android.com/google/play/integrity/verdicts) 對應的正式標籤為 `MEETS_BASIC_INTEGRITY` 和 `MEETS_STRONG_INTEGRITY`。 |
+| Key Attestation 檢視工具 | 顯示 `RemoteKeyProvisioner (RKP)`。 | 這個標示提供了憑證佈建方式的線索。畫面本身無法確認簽署裝置，也無法解釋 Play Integrity 判定改變的原因。 |
 
-因此，中間人攻擊應被視為「驗證流程層」的問題。它的重點是干擾或誤導遠端驗證結果，使服務端對裝置可信狀態產生錯誤判斷。
+<a name="221-流程示意"></a>
 
-#### 2.2.1 流程示意
+#### 2.2.2 轉送攻擊與信任邊界
+
+[原專案簡化圖](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.zh.md#L44-L75)將 RKA 畫在裝置之外，並與 Play Integrity 後端分列。中間人可能在證明產生前就介入請求。因此，驗證方可能收到簽章有效、卻描述另一台裝置的證明。
+
+下圖整理驗證方需要釐清的問題。原作者未公開遠端簽署環境的內部架構。
 
 ```mermaid
 flowchart TD
-    A["遠端服務產生一次性 challenge"] --> B["App 發起 attestation 請求"]
-    P["採用 RKP 時，裝置端 KeyMint 預先產生證明金鑰對"] --> R["RKP 後端驗證 CSR 並為公鑰簽發憑證"]
-    R --> K["KeyMint 使用已取得憑證的證明金鑰"]
-    B --> K
-    K --> C1["KeyMint 簽發含本次 challenge 的證明憑證"]
-    C1 --> C["Keystore 將憑證鏈交給 App"]
-    C --> D["App 將 attestation statement 傳回遠端服務"]
-    D --> E{"傳輸或處理流程是否遭介入"}
-    E -->|"否"| F["遠端服務收到原始 statement"]
-    E -->|"是"| G["攻擊者嘗試轉送、重放或替換回應"]
-    G --> H["遠端服務收到可疑或外部來源 statement"]
-    F --> I{"伺服器是否完整驗證簽章、可信根、撤銷、challenge、時效與身分綁定"}
-    H --> I
-    I -->|"否"| J["過期、外部裝置或僅由用戶端宣告的結果可能被接受"]
-    J --> L["遠端服務對裝置可信狀態產生誤判"]
-    I -->|"是"| M{"statement 是否符合本次請求與信任政策"}
-    M -->|"是"| N["接受有效 attestation 並依結果判斷裝置狀態"]
-    M -->|"否"| O["拒絕不符合條件的回應"]
+    A["發起操作的裝置"] --> B["本次請求與工作階段"]
+    C["產生金鑰證明的安全環境"] --> D["受簽章保護的金鑰與裝置屬性"]
+    B --> E{"證據能否將兩者綁定到同一台裝置？"}
+    D --> E
+    E -->|"證據充分"| F["依服務的信任政策評估"]
+    E -->|"仍有疑點"| G["比對其他訊號或要求額外驗證"]
 ```
 
-#### 2.2.2 風險定位
+直接使用 [Android Key Attestation](https://developer.android.com/privacy-and-security/security-key-attestation) 時，驗證方檢查金鑰的 X.509 憑證鏈。使用 [Play Integrity 標準請求](https://developer.android.com/google/play/integrity/standard) 時，App 交給自家後端的是完整性權杖（integrity token）。不能把前者的憑證鏈當作後者直接回傳給 App 的內容。
 
-| 分類 | 內容 |
+<a name="222-風險定位"></a>
+
+#### 2.2.3 轉送、重放與回應替換
+
+| 風險 | 驗證時的關鍵問題 |
 | --- | --- |
-| 類型 | Attestation Relay / Response Substitution / Verification Bypass |
-| 攻擊位置 | App 與遠端驗證服務之間的請求、回應或資料處理流程 |
-| 主要用途 | 干擾遠端完整性驗證流程，影響服務端對裝置可信狀態的判斷 |
-| 相關機制 | Remote Key Attestation、Key Attestation、RKP、Play Integrity、challenge / nonce、憑證鏈驗證 |
-| 常見前提 | 伺服器未完整驗證簽章、challenge、時效、憑證鏈、撤銷狀態，或未綁定裝置、App、帳號與當次請求 |
-| 風險重點 | 遠端服務可能被中間人流程誤導，錯判裝置仍處於可信狀態 |
+| 轉送（relay） | 即使回應是為本次請求即時產生的，證明所描述的裝置與發起操作的裝置是否一致？ |
+| 重放（replay） | 這份回應是否來自較早的請求，或已被接受過？ |
+| 回應替換（response substitution） | 收到的回應是否確實對應本次操作、App 與工作階段？ |
+
+一次性 challenge 有助於辨識舊回應。即時轉送的回應仍可能包含本次 challenge，因此時效與簽章檢查無法單獨排除轉送。
+
+#### 2.2.4 RKP 對轉送風險的影響
+
+採用[遠端金鑰佈建（RKP）](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/main/security/rkp/README.md#certificate-provisioning-flow)時，裝置端安全元件產生證明金鑰對，後端審核憑證簽署請求並為公鑰簽發憑證。[為個別 App 佈建的短效憑證](https://source.android.com/docs/security/features/keystore/attestation?hl=en#attestation_keys)可縮短對應的證明私鑰失陷後可能遭濫用的時間。僅憑憑證來源仍無法確定哪台裝置發起了操作。
+
+[Guardsquare 的分析](https://www.guardsquare.com/blog/bypassing-key-attestation-api)指出，發表時 RKP 仍在逐步部署，不能推論所有舊式憑證都已失效。該文以啟動鏈問題說明簽署環境的可信度如何影響轉送風險。原專案未說明示範是否涉及這些問題。佈建時的開機狀態與後續執行期狀態另見 [§2.8.5](#285-社群回報的-google-rkp-部分緩解)。
+
+#### 2.2.5 後端監控與防禦建議
+
+1. 直接驗證金鑰證明時，核對可信根、憑證鏈簽章、撤銷狀態與 challenge。使用 Play Integrity 時，依[判定規格](https://developer.android.com/google/play/integrity/verdicts)核對套件名稱、時間戳記與請求內容。標準請求使用 `requestHash`，傳統請求使用 `nonce`。
+2. 依 Guardsquare 建議，後端可在取得相關訊號時，比對同一證明金鑰的使用量是否突然增加、關聯的廠牌或裝置特徵是否互相矛盾，以及工作階段內的環境是否出現異常變化。
+3. [部分舊式裝置會共用證明簽章金鑰](https://source.android.com/docs/compatibility/12/android-12-cdd)，RKP 憑證也會輪替。勿把金鑰當成永久裝置識別碼。[綜合多項訊號](https://developer.android.com/google/play/integrity/overview)後再決定是否追加驗證、限制敏感操作或撤銷該裝置在服務端的受信任狀態。
+
+#### 2.2.6 公開狀態與研究限制
+
+- **作者已公開（`Upstream documented`）**　示範結果、測試日期和簡化流程圖。兩種語言的 README 屬於同一份研究。
+- **尚待確認（`Unverified`）**　遠端簽署端的實際配置、個別 TEE 的角色，以及 Play Integrity 後端作出該次判定的具體原因。單次示範無法證明其他裝置、版本或服務會有相同結果。
+
+**參考資料**
+
+- vocolboy，RemoteKeyAttestation [繁體中文說明](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.zh.md)、[英文說明](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.md)及[原作者列出的 TrickyStore 參考來源](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.zh.md#L78-L93)。
+- Sergio Castell，Guardsquare，[Bypassing Key Attestation: How Remote Devices Exploit the API](https://www.guardsquare.com/blog/bypassing-key-attestation-api)。
+- Android Developers，[硬體金鑰證明驗證](https://developer.android.com/privacy-and-security/security-key-attestation)、[Play Integrity 標準請求](https://developer.android.com/google/play/integrity/standard)與[完整性判定](https://developer.android.com/google/play/integrity/verdicts)。
 
 ### 2.3 ADB / Agent 輔助取證：應用程式資料取得
 

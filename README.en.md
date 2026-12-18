@@ -271,7 +271,7 @@ These sections cover several stages of device and service security. The starting
 | Section | Technique | Required position | Primary risk | Evidence boundary |
 | --- | --- | --- | --- | --- |
 | 2.1 | Local trust-state spoofing | Existing root, system, or boot-chain control | Local apps may receive a state that differs from the real device state | Server-side hardware verification remains a separate boundary |
-| 2.2 | Key Attestation relay research | A valid response may be associated with the wrong request or device | A remote service may trust an unrelated attestation | Verify the certificate chain, revocation status, challenge, and binding to the request and expected device. |
+| [2.2](#22-remote-key-attestation-rka-and-relay-attacks) | Remote Key Attestation (RKA) relay | An intermediary can influence which device produces the attestation. | A valid, fresh response may describe a different device. | The author reports a demo. The signing environment and the reason for the verdict remain unverified. |
 | 2.3 | ADB or agent-assisted forensic acquisition | Authorized device access, debugging, agent installation, or elevated access | Expansion from logical acquisition to app-private or filesystem data | Root does not automatically export hardware-protected keys |
 | 2.4 | Qualcomm GBL / UEFI boot-chain manipulation | A vulnerable ABL / GBL / efisp path and device-specific access | Boot state, fastboot behavior, or lock-state presentation may change | SoC family alone is insufficient evidence |
 | 2.5 | Qualcomm AVB / NO_AVB state manipulation | Root or another primitive capable of writing boot-chain partitions | Modified ABL / GPT / UEFI paths may produce nonstandard unlock or fake-lock states | OEM RPMB, KeyMint, anti-rollback, and firmware conditions still apply |
@@ -300,13 +300,71 @@ flowchart TD
 
 The diagram intentionally keeps temporary root, boot-chain modification, fake-lock presentation, TEE access, backend issuance, and remote acceptance as distinct stages. Success at one stage does not establish success at the next.
 
-### 2.2 Attestation relay research
+<a name="22-attestation-relay-research"></a>
 
-[RemoteKeyAttestation](https://github.com/vocolboy/RemoteKeyAttestation) illustrates the relay of Remote Key Attestation (RKA) requests and responses. A valid signature alone does not establish that the expected device answered the current request.
+### 2.2 Remote Key Attestation (RKA) and relay attacks
 
-With [Remote Key Provisioning (RKP)](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/main/security/rkp/README.md#certificate-provisioning-flow), KeyMint generates the attestation key pair in secure hardware on the device. The backend validates the certificate signing request (CSR) and issues a certificate for the public key. For [Key Attestation](https://source.android.com/docs/security/features/keystore/attestation), KeyMint signs a certificate containing the current challenge and the properties of the key being attested. Keystore returns the certificate chain to the app.
+**Does a valid attestation describe the device that initiated the request?** This section uses [vocolboy/RemoteKeyAttestation](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.md) to examine a man-in-the-middle scenario involving an on-device intermediary. It follows the project's use of the term RKA.
 
-See also [Android Verified Boot device state](https://source.android.com/docs/security/features/verifiedboot/device-state).
+#### 2.2.1 Published research and demonstration
+
+The [author's account](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.md#L17-L41) dates the test to 2026-02-07 and describes a device with an unlocked bootloader, a customized TrickyStore component, and a remote signing service. The observations below are `Upstream documented`. The maintainer has not independently reproduced them.
+
+| Source | What the author observed | What the observation establishes |
+| --- | --- | --- |
+| Google Play Integrity API Checker | The author reported only `BASIC` initially and `STRONG_INTEGRITY` later. | These are the author's terms for the displayed results. The corresponding [Google API labels](https://developer.android.com/google/play/integrity/verdicts) are `MEETS_BASIC_INTEGRITY` and `MEETS_STRONG_INTEGRITY`. |
+| Key Attestation viewer | The viewer displayed `RemoteKeyProvisioner (RKP)`. | This is a clue to how the attestation certificate was provisioned. The display alone cannot identify the signing device or explain the change in the Play Integrity verdict. |
+
+#### 2.2.2 Relay risk and trust boundaries
+
+The [project's simplified diagram](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.md#L45-L75) depicts RKA outside the device and separately from the Play Integrity backend. An intermediary can affect a request before the attestation is generated. If a different secure environment produces the attestation, the signature can be valid even though the attestation describes a different device.
+
+The diagram below shows the verifier's decision. The author did not publish the internal architecture of the remote signing environment.
+
+```mermaid
+flowchart TD
+    A["Device initiating the action"] --> B["Current request and session"]
+    C["Secure environment producing the attestation"] --> D["Signed key and device properties"]
+    B --> E{"Does the evidence bind both to the same device?"}
+    D --> E
+    E -->|"Sufficient evidence"| F["Apply the service's trust policy"]
+    E -->|"Unresolved"| G["Correlate other signals or require additional verification"]
+```
+
+With [Android Key Attestation](https://developer.android.com/privacy-and-security/security-key-attestation), the verifier examines an X.509 certificate chain for the key. With a [standard Play Integrity request](https://developer.android.com/google/play/integrity/standard), the app sends its backend an integrity token. The app does not receive the underlying attestation certificate chain through that API.
+
+#### 2.2.3 Relay, replay, and response substitution
+
+| Risk | Question for the verifier |
+| --- | --- |
+| Relay | Even if the response was generated for this request, does it describe the device that initiated the action? |
+| Replay | Did the response originate from an earlier request, or has it already been accepted? |
+| Response substitution | Does the response belong to this action, app, and session? |
+
+A single-use challenge helps detect stale responses. A relayed response can still contain the current challenge, so freshness and signature checks alone cannot rule out a relay.
+
+#### 2.2.4 How RKP affects relay risk
+
+With [Remote Key Provisioning (RKP)](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/main/security/rkp/README.md#certificate-provisioning-flow), a secure component on the device generates the attestation key pair. The backend validates the certificate signing request and issues a certificate for the public key. [Short-lived, per-app certificates](https://source.android.com/docs/security/features/keystore/attestation?hl=en#attestation_keys) limit how long a compromised attestation private key can be misused with its certificate. Certificate provenance alone cannot establish which device initiated an action.
+
+[Guardsquare's analysis](https://www.guardsquare.com/blog/bypassing-key-attestation-api) notes that the transition to RKP was still underway at publication. It does not establish that all legacy certificates became invalid. The article uses boot-chain issues to illustrate how trust in the signing environment affects relay risk. The project does not say whether those issues applied to its demonstration. See [§2.8.5 of the Chinese report](README.md#285-社群回報的-google-rkp-部分緩解) for the distinction between boot state at provisioning and later runtime state.
+
+#### 2.2.5 Backend monitoring and defenses
+
+1. For direct key attestation, verify the trust anchor, certificate signatures, revocation status, and challenge. For Play Integrity, check the package name, timestamp, and request binding against [Google's verdict documentation](https://developer.android.com/google/play/integrity/verdicts). Standard requests use `requestHash`. Classic requests use `nonce`.
+2. Where these signals are available, Guardsquare recommends checking for sudden spikes in the use of an attestation key, conflicting manufacturer or device attributes associated with that key, and unexpected changes in the environment during a session.
+3. [Some older devices share attestation signing keys](https://source.android.com/docs/compatibility/12/android-12-cdd), and RKP certificates rotate. Do not treat a key as a permanent device identifier. [Correlate multiple signals](https://developer.android.com/google/play/integrity/overview) before requiring additional verification, restricting sensitive actions, or revoking the device's trusted status on the server.
+
+#### 2.2.6 Publication status and limitations
+
+- `Upstream documented` — The author published the test date, demonstration results, and a simplified diagram. The two language editions describe the same study.
+- `Unverified` — The remote signer's configuration, the role of any particular TEE, and the reason for the Play Integrity backend's verdict remain unknown. One demonstration cannot establish equivalent results across other devices, versions, or services.
+
+**References**
+
+- vocolboy, RemoteKeyAttestation [English notes](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.md), [Traditional Chinese notes](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.zh.md), and [the author's TrickyStore reference](https://github.com/vocolboy/RemoteKeyAttestation/blob/master/README.md#L79-L94).
+- Sergio Castell, Guardsquare, [Bypassing Key Attestation: How Remote Devices Exploit the API](https://www.guardsquare.com/blog/bypassing-key-attestation-api).
+- Android Developers, [hardware-backed key attestation](https://developer.android.com/privacy-and-security/security-key-attestation), [standard Play Integrity requests](https://developer.android.com/google/play/integrity/standard), and [integrity verdicts](https://developer.android.com/google/play/integrity/verdicts).
 
 ### 2.3 Mobile-forensics references
 
