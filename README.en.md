@@ -10,7 +10,7 @@ This project is intended for security research, risk tracking, patch comparison,
 >
 > AI-assisted organization: GPT-5.6 sol with daybreak. Technical conclusions remain subject to source and maintainer review.
 >
-> Last reviewed: 2026-12-18 (Asia/Taipei)
+> Last reviewed: 2026-12-19 (Asia/Taipei)
 
 The [Traditional Chinese README](README.md) is the canonical detailed report. This English edition provides the project scope, evidence model, research index, and links to the maintained device matrices without duplicating every fast-changing row.
 
@@ -91,6 +91,7 @@ This table is an index. See the matching section in the [canonical report](READM
 | 1.13 | CVE-2026-99491 | Linux Wacom HID use-after-free caused by a TOCTOU race | Project authors describe specific Android builds. CVE-2026-98499 is a separate information disclosure issue. | The maintainer has not independently reproduced these reports. The November and December 2026 Android bulletins list neither CVE. |
 | 1.14 | Qualcomm Hawi | Boot verification, persistent unlocking, and fake relocking | The project identifies both SM8950 and SM8975 platforms. The case discussion focuses on SM8975. | `Upstream documented` features and `Community reported` observations. Hardware attribution and independent reproduction remain `Unverified`. |
 | 1.15 | [CVE-2026-143204](#115-cve-2026-143204-use-after-rebirth) | Linux TCP local privilege escalation | Kim and the RebirthRoot author report different starting privileges. All eight ACK base branches include both fixes. | `Upstream documented`. The maintainer has not independently reproduced either result. |
+| 1.16 | [CVE-2026-145930](#116-cve-2026-145930-dirty-wrap) | Dirty Wrap, Linux kTLS page-cache corruption | The DirtyWrap-Android author reports temporary root on one OnePlus phone running Android 16. | `Upstream documented`. Independent reproduction and the bootloader state remain unverified. |
 
 ### 1.1 CVE-2025-21479 references
 
@@ -263,6 +264,38 @@ The [GKI image release](https://source.android.com/docs/core/architecture/kernel
 - [Hyunwoo Kim's oss-security announcement](https://www.openwall.com/lists/oss-security/2026/12/09/12) and the `V4bel/UAR` research notes document the original test and publication scope.
 - The `xplicit-dev/RebirthRoot` README and the accompanying `xplicit-dev/CVE-2026-143204-UAR-Android` porting notes come from the same author. They do not constitute two independent tests.
 - AOSP Gerrit records the [original fix](https://android-review.googlesource.com/q/project:kernel/common+change:If2933615192c53d7501b38f79b370090a4506207) and the [follow-up](https://android-review.googlesource.com/q/project:kernel/common+change:Ie4d7d1be409497344603b3bd838613bfd098b54c) by branch. See also [§1.15 of the Chinese report](README.md#115-漏洞-15cve-2026-143204use-after-rebirthlinux-tcp-本機提權).
+
+### 1.16 CVE-2026-145930 (Dirty Wrap)
+
+> **Evidence as of 2026-12-19** — `Upstream documented`. The author of [HoneyWhiteCloud/DirtyWrap-Android](https://github.com/HoneyWhiteCloud/DirtyWrap-Android) documents one Android hardware test. The maintainer has not independently reproduced the result. The bootloader state during testing remains unverified.
+
+[CVE-2026-145930](https://www.cve.org/CVERecord?id=CVE-2026-145930) was disclosed on 2026-12-16. Incorrect write-position tracking in the Linux kernel TLS subsystem (kTLS) can let an unprivileged local process modify [cached pages of read-only files](https://access.redhat.com/security/cve/cve-2026-145930), compromising data integrity and potentially allowing local privilege escalation.
+
+#### 1.16.1 Android evidence
+
+The author reports temporary root on a OnePlus phone running Android 16 and records a change in SELinux mode from `Enforcing` to `Permissive`. According to the author, rebooting cleared the temporary privileges and restored `Enforcing`. The author compiled builds for other kernel module interface (KMI) versions but did not test those builds on hardware.
+
+This report documents a research demonstration of Android runtime privilege escalation. The author does not specify the bootloader state or remote integrity verdict. The demonstration alone does not establish exploitation in the wild.
+
+#### 1.16.2 Linux and Android patches
+
+The [Linux CNA record](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/145xxx/CVE-2026-145930.json) and [original disclosure](https://www.openwall.com/lists/oss-security/2026/12/16/3) trace the change to mainline `4.20`. [Mainline fix `80a141905909`](https://github.com/torvalds/linux/commit/80a141905909ae1f46938180e7fb8c7291363c9a) first appeared in `7.4-rc6`. The table pairs the first fixed releases on four stable branches with Android Common Kernel (ACK) tags created on 2026-12-15 that include the fix. Linux stable `7.3.9` also includes it.
+
+| ACK branch | First fixed Linux stable release | ACK source tag |
+| --- | --- | --- |
+| `android14-6.1-lts` | `6.1.195` | [`android14-6.1.195_r00`](https://android.googlesource.com/kernel/common/+/refs/tags/android14-6.1.195_r00) |
+| `android15-6.6-lts` | `6.6.165` | [`android15-6.6.165_r00`](https://android.googlesource.com/kernel/common/+/refs/tags/android15-6.6.165_r00) |
+| `android16-6.12-lts` | `6.12.122` | [`android16-6.12.122_r00`](https://android.googlesource.com/kernel/common/+/refs/tags/android16-6.12.122_r00) |
+| `android17-6.18-lts` | `6.18.68` | [`android17-6.18.68_r00`](https://android.googlesource.com/kernel/common/+/refs/tags/android17-6.18.68_r00) |
+
+**GKI configuration and code fixes are separate.** In [January](https://android.googlesource.com/kernel/common/+/1f6e8eeef37edcf35c217e05cad07dfd3a827240) and [March 2026](https://android.googlesource.com/kernel/common/+/a5d39a82956df4776a1811f2dfca3dbd96e1ea27), AOSP reverted changes that had enabled kTLS as a GKI module. Those configuration changes predate this fix and do not establish the configuration of every vendor build.
+
+#### 1.16.3 Public status
+
+| Item | Evidence as of 2026-12-19 |
+| --- | --- |
+| Android security patch level (SPL) | The [December 2026 Android Security Bulletin](https://source.android.com/docs/security/bulletin/2026/2026-12-01) was published on December 7, before disclosure, and does not explicitly list this CVE. |
+| Vendor firmware | The ACK tags establish source integration. Confirm delivery to a given device against the vendor's advisories and firmware release records. |
 
 ## 2. Potential follow-on attack techniques
 

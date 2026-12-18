@@ -10,7 +10,7 @@
 >
 > AI 協作整理模型：GPT-5.6 sol with daybreak；技術結論仍以原始來源與維護者核對結果為準。
 >
-> 最後整理時間：2026-12-18（Asia/Taipei）
+> 最後整理時間：2026-12-19（Asia/Taipei）
 
 ## Project scope / 專案範圍
 
@@ -721,6 +721,38 @@ Kim 將 Android 結果歸於 `CVE-2026-143204`。RebirthRoot 作者也明確排�
 - [Hyunwoo Kim 在 oss-security 的研究公告](https://www.openwall.com/lists/oss-security/2026/12/09/12)與 `V4bel/UAR` 的研究說明記載原始測試與公開範圍。
 - `xplicit-dev/RebirthRoot` 的 README 記載該作者的測試結果。`xplicit-dev/CVE-2026-143204-UAR-Android` 是同一專案作者的移植說明，不能當作另一份獨立實測。
 - AOSP Gerrit 可按分支核對[主修正](https://android-review.googlesource.com/q/project:kernel/common+change:If2933615192c53d7501b38f79b370090a4506207)與[後續修正](https://android-review.googlesource.com/q/project:kernel/common+change:Ie4d7d1be409497344603b3bd838613bfd098b54c)的合併紀錄。
+
+### 1.16 漏洞 16：CVE-2026-145930（Dirty Wrap，Linux kTLS 本機提權）
+
+> **證據狀態（2026-12-19）**　`Upstream documented`。[HoneyWhiteCloud/DirtyWrap-Android](https://github.com/HoneyWhiteCloud/DirtyWrap-Android) 作者已公開一組 Android 實機紀錄。本專案尚未獨立重現，測試時的 Bootloader 鎖態仍待確認。
+
+[CVE-2026-145930](https://www.cve.org/CVERecord?id=CVE-2026-145930) 於 2026-12-16 公開。Linux 核心的 TLS 子系統（kTLS）在複製資料時未正確追蹤寫入位置，可能讓本機低權限程序改動[唯讀檔案在記憶體中的頁面快取](https://access.redhat.com/security/cve/cve-2026-145930)，造成資料完整性受損或本機提權。
+
+#### 1.16.1 Android 實機紀錄與證據範圍
+
+作者回報在一部搭載 Android 16 的 OnePlus 手機上取得臨時 Root，並記錄 SELinux 從 `Enforcing` 變為 `Permissive`。依作者說明，重新開機後臨時權限消失，SELinux 恢復 `Enforcing`。作者另列的其他核心模組介面（KMI）版本僅完成編譯，未經實機驗證。
+
+本節將此結果列為 Android 執行期提權的研究紀錄。作者未交代測試時的 Bootloader 鎖態或遠端完整性判定，這份示範也不足以證明已有在野利用。
+
+#### 1.16.2 Linux 與 Android 修補狀態
+
+依 [Linux CNA 紀錄](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/145xxx/CVE-2026-145930.json)與[原始研究公告](https://www.openwall.com/lists/oss-security/2026/12/16/3)，相關變更自 Linux 主線 `4.20` 引入，[主線修正 `80a141905909`](https://github.com/torvalds/linux/commit/80a141905909ae1f46938180e7fb8c7291363c9a) 首見於 `7.4-rc6`。下表列出四條 stable 分支的首個修正版本，以及 2026-12-15 建立、包含該修正的 Android Common Kernel（ACK）標籤。另有 Linux stable `7.3.9` 納入修正。
+
+| ACK 分支 | Linux stable 首修版本 | ACK 原始碼標籤 |
+| --- | --- | --- |
+| `android14-6.1-lts` | `6.1.195` | [`android14-6.1.195_r00`](https://android.googlesource.com/kernel/common/+/refs/tags/android14-6.1.195_r00) |
+| `android15-6.6-lts` | `6.6.165` | [`android15-6.6.165_r00`](https://android.googlesource.com/kernel/common/+/refs/tags/android15-6.6.165_r00) |
+| `android16-6.12-lts` | `6.12.122` | [`android16-6.12.122_r00`](https://android.googlesource.com/kernel/common/+/refs/tags/android16-6.12.122_r00) |
+| `android17-6.18-lts` | `6.18.68` | [`android17-6.18.68_r00`](https://android.googlesource.com/kernel/common/+/refs/tags/android17-6.18.68_r00) |
+
+**GKI 組態與程式碼修補須分開判讀。** AOSP 於 2026 年 [1 月](https://android.googlesource.com/kernel/common/+/1f6e8eeef37edcf35c217e05cad07dfd3a827240)及 [3 月](https://android.googlesource.com/kernel/common/+/a5d39a82956df4776a1811f2dfca3dbd96e1ea27)撤回將 kTLS 納為 GKI 模組的設定。這些變更早於本次修補，無法據此推定所有廠商韌體均採用相同組態。
+
+#### 1.16.3 公開狀態
+
+| 項目 | 截至 2026-12-19 的紀錄 |
+| --- | --- |
+| Android 安全性修補層級（SPL） | [2026 年 12 月 Android 安全公告](https://source.android.com/docs/security/bulletin/2026/2026-12-01)於 12 月 7 日發布，早於本 CVE 公開日期，未明列此編號。 |
+| 廠商韌體 | ACK 標籤可證明原始碼已納入修正。個別裝置是否已收到修補，仍須核對廠商公告與對應韌體的更新紀錄。 |
 
 ## 2. 可能被利用的後續攻擊手法
 
