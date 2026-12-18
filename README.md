@@ -10,7 +10,7 @@
 >
 > AI 協作整理模型：GPT-5.6 sol with daybreak；技術結論仍以原始來源與維護者核對結果為準。
 >
-> 最後整理時間：2026-12-16（Asia/Taipei）
+> 最後整理時間：2026-12-18（Asia/Taipei）
 
 ## Project scope / 專案範圍
 
@@ -552,15 +552,18 @@ DirtyFrag 是 Linux kernel XFRM / IPsec ESP 路徑中的 page-cache write 漏洞
 
 上游修補以 RCU 保護 `touch_input`：reader 改用 `rcu_dereference()`，writer 使用 `rcu_assign_pointer()`，移除路徑則以 `synchronize_rcu()` 等待既有 reader 結束，並補強 sibling probe / assignment 的序列化。
 
-#### 1.13.1 Android 可達性與利用鏈邊界
+<a name="1131-android-可達性與利用鏈邊界"></a>
 
-評估 Android 裝置時，應分開記錄上游設定、出廠韌體與實測結果。僅憑 AOSP 或 GKI 的預設設定，無法判定所有出廠裝置都能重現此問題。
+#### 1.13.1 Android 安全限制與實測證據範圍
+
+Android 的 [App 沙箱](https://source.android.com/docs/security/app-sandbox)依使用者與群組身分隔離應用程式。[SELinux](https://source.android.com/docs/security/features/selinux/concepts) 另行限制各網域可存取的資源。判讀 Wacom HID 案例時，應分開核對程序權限、核心功能與韌體修補紀錄。
 
 | 證據 | 能確認的範圍 |
 | --- | --- |
-| 上游設定 | [AOSP 的 SELinux 政策](https://source.android.com/docs/security/features/selinux/customize)與 [GKI 發行版本](https://source.android.com/docs/core/architecture/kernel/gki-release-builds)可作為比對基準。引用時須註明分支及版本。 |
-| 廠商韌體 | 依該版韌體的核心組態、實際安全政策與修補紀錄判讀。相同核心分支的裝置可能採用不同的回補版本。 |
-| 實測結果 | §1.13.3 收錄的案例來自專案作者或社群。本報告尚未獨立重現，也無法據此推論一般 Android 應用程式具備相同權限。 |
+| 系統權限 | AOSP [`shell.te`（main）](https://android.googlesource.com/platform/system/sepolicy/+/refs/heads/main/private/shell.te) 描述的是 `shell` 網域的 SELinux 規則。該網域的測試結果不能直接套用到一般 App。 |
+| 核心組態 | [Android 15／6.6 的 arm64 GKI 組態](https://android.googlesource.com/kernel/common/+/refs/heads/android15-6.6/arch/arm64/configs/gki_defconfig)可用來核對該分支的 UHID 與 Wacom HID 設定。組態只描述核心功能，無法單獨證明程序有權存取裝置介面。 |
+| 出廠韌體 | [GKI 發行紀錄](https://source.android.com/docs/core/architecture/kernel/gki-release-builds)可供核對核心版本。廠商的安全政策與修補紀錄仍須對應到實際測試的韌體。 |
+| 實測結果 | §1.13.3 分列專案作者與社群的回報。本專案尚未獨立重現，亦不依機型推定未記載的核心版本。 |
 
 `CVE-2026-98499` 是另一項 Wacom HID 越界讀取問題，涉及資訊洩漏。部分專案同時引用這兩個 CVE，但兩者的影響及修補紀錄應分開追蹤。單憑 `CVE-2026-98499` 的紀錄無法確認已取得 root。
 
@@ -637,7 +640,7 @@ Qualcomm **SM8975** 對應 [Snapdragon 8 Elite Extreme Gen 6](https://www.qualco
 | 來源（固定版本） | 作者記載 | 證據限制 |
 | --- | --- | --- |
 | [cvhhji/gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi/blob/d9a0f4b4d864d2e7e8ecf9ffff4d281ec06c56ff/README_zh.md) | 中文 README 將偽回鎖列為功能。作者說明研究環境已有 root 權限，並建議使用已解鎖的裝置。 | 這項建議僅適用於該專案。文件未證明原廠上鎖裝置可直接取得 root。 |
-| [XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader/blob/689a5ed201ceead5c95f2417c9d6e44ba0be98df/README.md) | 作者分別描述啟動時的完整性驗證異常及重開機後仍保留解鎖狀態的現象。 | 兩項均為作者自述。啟動驗證結果、持久化解鎖和偽回鎖須各自核對，無法從其中一項推定其餘兩項。 |
+| [XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader/blob/689a5ed201ceead5c95f2417c9d6e44ba0be98df/README.md) | 作者的測試環境已有臨時 Root 權限，分別記載啟動驗證未按預期生效，以及重新開機後仍保留解鎖狀態的結果。 | 初始權限無法證明測試前的 Bootloader 鎖態。作者回報的持久性指解鎖狀態，未證明 Root 權限也會保留。 |
 
 [2026-12-05 的社群貼文](https://t.me/MlgmXyysd_bibilailai/3503)所引影片在 02:05–02:35 說明裝置如何保存鎖態，以及重新開機後 Bootloader 是否採用該狀態。本節引用這段影片說明解鎖的持久性。
 
@@ -664,6 +667,60 @@ Qualcomm **SM8975** 對應 [Snapdragon 8 Elite Extreme Gen 6](https://www.qualco
 - 裝置若支援使用者自訂信任根，合法上鎖後仍可能呈現 `SelfSigned / YELLOW`。單憑信任根與原廠不同，不能判定為偽回鎖。
 - 遠端服務應先[驗證證明憑證鏈及撤銷狀態](https://developer.android.com/privacy-and-security/security-key-attestation)，再將 `deviceLocked`、`verifiedBootState` 與 `verifiedBootKey` 對照該型號預期的信任政策。若證明來源本身的可信度仍有疑問，須保留此限制。
 - 本機顯示已回鎖，仍不足以證明原廠信任鏈已恢復。遠端服務如何判讀 Key Attestation，以及 Play Integrity 的實際結果，均需另行驗證。
+
+### 1.15 漏洞 15：CVE-2026-143204（Use-After-Rebirth，Linux TCP 本機提權）
+
+> **證據狀態（2026-12-18）**　兩份 Android 紀錄皆由各自的作者發表（`Upstream documented`）。本專案尚未獨立重現。兩者的初始權限不同，不能合併解讀。
+
+Linux 核心 CVE 團隊於 2026-12-03 公開 [CVE-2026-143204](https://www.cve.org/CVERecord?id=CVE-2026-143204)。當 TCP socket 在監聽與連線兩種角色間轉換時，核心可能沿用前一角色的狀態，導致存取已釋放的記憶體（use-after-free），影響包括本機權限提升。
+
+#### 1.15.1 Android 實機紀錄與證據範圍
+
+| 來源與測試環境 | 起始權限 | 作者記載與限制 |
+| --- | --- | --- |
+| [Hyunwoo Kim 的原始研究](https://www.openwall.com/lists/oss-security/2026/12/09/12)，Samsung Galaxy S26 Ultra／One UI 9.5 Beta | 一般 App 沙箱（`untrusted_app`） | 作者回報取得 Root。公告未說明 Bootloader 起始鎖態、重開機後的權限或遠端驗證結果。 |
+| [xplicit-dev/RebirthRoot](https://github.com/xplicit-dev/RebirthRoot)，Nothing Phone (2)／Android 16 | 已獲授權的 `shell` 環境 | 作者回報無須解鎖 Bootloader 即可取得臨時 Root，重開機後權限消失。README 只列一組測試環境，無法推論一般 App 具備相同權限。 |
+
+Kim 將 Android 結果歸於 `CVE-2026-143204`。RebirthRoot 作者也明確排除同篇研究的 `CVE-2026-143466`。兩份紀錄均不足以推論同型號其他韌體或同一核心分支的所有裝置都受影響。
+
+#### 1.15.2 Linux 與 Android 修補狀態
+
+| Linux 分支 | [Linux CNA 紀錄](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/143xxx/CVE-2026-143204.json)中的首個修正版本 |
+| --- | --- |
+| 主線 | `7.4-rc1`（`8cc3aef0cb19`） |
+| stable | `6.1.194`、`6.6.164`、`6.12.120`、`6.18.66`、`7.3.7` |
+| `5.10.y`、`5.15.y` | CNA 未列這兩條分支的修正版本。Linux 於 2026-12-01 發布末版 [5.10.276](https://lkml.iu.edu/hypermail/linux/kernel/2612.0/00234.html) 和 [5.15.227](https://lkml.rescloud.iu.edu/hypermail/linux/kernel/2612.0/00246.html)，同日結束兩條分支的上游維護。 |
+
+**Android Common Kernel（ACK）仍有回補。** 依 [AOSP 支援週期](https://source.android.com/docs/core/architecture/kernel/android-common)，兩條 5.10 基底分支的支援期限為 2027-07-01，兩條 5.15 分支為 2028-07-01。下表的 8 條基底分支均已合入兩筆修正。
+
+[後續修正 `404381b4f105`](https://github.com/torvalds/linux/commit/404381b4f1053a271a85679cc76a543b10ae043e) 的 `Fixes` 欄位指向主修正 `8cc3aef0cb19`。下表分列 Android Bug `595327686` 的兩組回補。同一分支的兩筆變更在同一天合併。
+
+| ACK 基底分支 | 主修正 | 後續修正 | 合併日期（UTC） |
+| --- | --- | --- | --- |
+| `android12-5.10` | [`16ed54c15039`](https://android.googlesource.com/kernel/common/+/16ed54c15039f6afa3e689e138b56cc0de6ae3cd) | [`66c49c558df9`](https://android.googlesource.com/kernel/common/+/66c49c558df972e2fef9c21a0e37863f36d52b11) | 2026-12-10 |
+| `android13-5.10` | [`d071475a5e92`](https://android.googlesource.com/kernel/common/+/d071475a5e924c587540d6a6131ff3c5211e3026) | [`0e656aab2eb1`](https://android.googlesource.com/kernel/common/+/0e656aab2eb117e3c0bbe22dfe201314f7c14c8e) | 2026-12-10 |
+| `android13-5.15` | [`cba3f5874b98`](https://android.googlesource.com/kernel/common/+/cba3f5874b98a489bea442c2bb59db0115a22b82) | [`4c53d88168e7`](https://android.googlesource.com/kernel/common/+/4c53d88168e727a5a5f0f547bea6ded30539058e) | 2026-12-10 |
+| `android14-5.15` | [`009a9e714a8b`](https://android.googlesource.com/kernel/common/+/009a9e714a8b9eac8cdbcd53ac9fa16c6470692c) | [`d93c9fe55230`](https://android.googlesource.com/kernel/common/+/d93c9fe55230e6e1fe16e7b7d4836b9a1fd3f68f) | 2026-12-10 |
+| `android14-6.1` | [`f7c985ac7fb5`](https://android.googlesource.com/kernel/common/+/f7c985ac7fb508c9118306008dc9e89b726664ff) | [`bb97189217d6`](https://android.googlesource.com/kernel/common/+/bb97189217d6c9d37199edd0eae0c3960f645e3d) | 2026-12-10 |
+| `android15-6.6` | [`1d25b662eb2d`](https://android.googlesource.com/kernel/common/+/1d25b662eb2dc22e9112b061ea0d6289641af00f) | [`17e911df9416`](https://android.googlesource.com/kernel/common/+/17e911df94167eb60af4be8b5523b1eac8eb157b) | 2026-12-14 |
+| `android16-6.12` | [`37d6cc3e775e`](https://android.googlesource.com/kernel/common/+/37d6cc3e775e6eca207864b79546b2d4eaf28be7) | [`4ac959efdf56`](https://android.googlesource.com/kernel/common/+/4ac959efdf56eabb2d4bc83fd5f3a5256c734cff) | 2026-12-10 |
+| `android17-6.18` | [`49ab5dd7eed5`](https://android.googlesource.com/kernel/common/+/49ab5dd7eed5fb484672a0d4ab9f4b6f98eb3d59) | [`d571e75fd5ca`](https://android.googlesource.com/kernel/common/+/d571e75fd5cad296143a0132689060aa6f70d2bc) | 2026-12-10 |
+
+合併日期不代表 [GKI 映像發行日](https://source.android.com/docs/core/architecture/kernel/gki-releases)或廠商 OTA 推送日。特定裝置是否已修補，仍須查核對應韌體的更新紀錄。
+
+#### 1.15.3 公開狀態
+
+| 項目 | 截至 2026-12-18 的紀錄 |
+| --- | --- |
+| 原作者公開範圍 | Kim 已公開 Ubuntu 的研究驗證程式。Android 版本僅公布雜湊值，作者表示將待 Galaxy 裝置修補後再公開。RebirthRoot 是另一個專案的實作。 |
+| 修正涵蓋範圍 | Kim 指出，原研究兩項 CVE 的修正涵蓋了大部分同類問題，仍有其他問題待處理。這項說明針對整類缺陷，無法據此認定本 CVE 的修正失效。 |
+| Android 安全性修補層級（SPL） | 2026 年 12 月的 [Android 安全公告](https://source.android.com/docs/security/bulletin/2026/2026-12-01)與 [Samsung 安全更新公告](https://security.samsungmobile.com/securityUpdate.smsb)均未明列此 CVE。僅憑這兩份公告，無法指定首個修補層級或判斷個別韌體的修補狀態。 |
+
+#### 1.15.4 參考資料
+
+- [Hyunwoo Kim 在 oss-security 的研究公告](https://www.openwall.com/lists/oss-security/2026/12/09/12)與 `V4bel/UAR` 的研究說明記載原始測試與公開範圍。
+- `xplicit-dev/RebirthRoot` 的 README 記載該作者的測試結果。`xplicit-dev/CVE-2026-143204-UAR-Android` 是同一專案作者的移植說明，不能當作另一份獨立實測。
+- AOSP Gerrit 可按分支核對[主修正](https://android-review.googlesource.com/q/project:kernel/common+change:If2933615192c53d7501b38f79b370090a4506207)與[後續修正](https://android-review.googlesource.com/q/project:kernel/common+change:Ie4d7d1be409497344603b3bd838613bfd098b54c)的合併紀錄。
 
 ## 2. 可能被利用的後續攻擊手法
 
@@ -725,11 +782,9 @@ flowchart TD
 
 ### 2.2 中間人 / 轉送攻擊：Key Attestation 驗證流程干擾
 
-參考專案：
+本節以 [vocolboy/RemoteKeyAttestation](https://github.com/vocolboy/RemoteKeyAttestation) 為例，討論遠端金鑰證明（RKA）的請求與回應轉送。即使簽章有效，驗證方仍須確認回應是否來自本次請求所指定的裝置。
 
-- <https://github.com/vocolboy/RemoteKeyAttestation>
-
-> 定位說明：上述專案是 RKA / RKP 與 Play Integrity 的研究及示範，不是「任意網路中間人都能竄改硬體 attestation」的通用 PoC。RKA / RKP 是金鑰與憑證供應機制；真正的攻擊面在於驗證結果被轉送、替換或重放時，伺服器端是否完整驗證簽章、challenge、憑證鏈、撤銷狀態與請求綁定。
+> **RKP 的角色**　在採用[遠端金鑰佈建（RKP）](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/main/security/rkp/README.md#certificate-provisioning-flow)的裝置上，安全元件透過 KeyMint 在裝置內產生證明金鑰對。RKP 後端驗證憑證簽署請求（CSR），再為公鑰簽發憑證。[金鑰證明（Key Attestation）](https://source.android.com/docs/security/features/keystore/attestation)則把本次 challenge 與待證明金鑰的屬性寫入證明憑證。
 
 此類研究重點在於 Remote Key Attestation / Key Attestation 驗證流程中的信任邊界。  
 攻擊者可能嘗試介入 App、驗證服務與 attestation 結果之間的傳輸或處理流程，使驗證方收到被替換、重放、轉發或不符合原始裝置狀態的結果。
@@ -749,9 +804,11 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["遠端服務產生一次性 challenge"] --> B["App 發起 attestation 請求"]
-    R["RKP 預先向安全硬體供應 attestation key 與憑證鏈"] --> K["硬體 Keystore / KeyMint"]
+    P["採用 RKP 時，裝置端 KeyMint 預先產生證明金鑰對"] --> R["RKP 後端驗證 CSR 並為公鑰簽發憑證"]
+    R --> K["KeyMint 使用已取得憑證的證明金鑰"]
     B --> K
-    K --> C["TEE 產生綁定 challenge 的簽章與憑證鏈"]
+    K --> C1["KeyMint 簽發含本次 challenge 的證明憑證"]
+    C1 --> C["Keystore 將憑證鏈交給 App"]
     C --> D["App 將 attestation statement 傳回遠端服務"]
     D --> E{"傳輸或處理流程是否遭介入"}
     E -->|"否"| F["遠端服務收到原始 statement"]
@@ -1326,14 +1383,16 @@ flowchart TD
 | 發文日期 | 內容與證據範圍 |
 | --- | --- |
 | 2026-10-17 | [第 3462 則所屬相簿](https://t.me/MlgmXyysd_bibilailai/3462)（[單張附圖](https://t.me/MlgmXyysd_bibilailai/3462?single)）回報 OnePlus Pad 2 Pro 成功取得 RKP 憑證。這與 §2.8.1 的 OnePlus PJX110 測試分屬不同裝置，不能用來比較修補前後的效果。 |
-| 2026-12-10 | [第 3513 則](https://t.me/MlgmXyysd_bibilailai/3513)稱 Google RKP 會在憑證中記錄裝置回報的 `vb_state`，並將 `orange` 與未取得 `MEETS_STRONG_INTEGRITY` 的結果連結起來。作者同時認為，僅靠伺服器端的調整仍無法消除所有裝置端信任風險（`Community reported`）。 |
+| 2026-12-10 | [第 3513 則](https://t.me/MlgmXyysd_bibilailai/3513)稱憑證會記錄佈建時的 `vb_state`，並將 `orange` 與未取得 `MEETS_STRONG_INTEGRITY` 的結果連結起來。作者另以重新上鎖的裝置為例，質疑伺服器能否單憑佈建時的 `green` 紀錄排除執行期間曾取得臨時 Root 的可能性（`Community reported`）。 |
 | 2026-12-11 | [第 3514 則](https://t.me/MlgmXyysd_bibilailai/3514)補充 AOSP 的欄位定義，未提供另一組實機測試結果。 |
 
-**官方規格（`Upstream documented`）**　[AOSP 憑證佈建資訊擴充欄位](https://source.android.com/docs/security/features/keystore/attestation?hl=en#provisioninginfo_extension_schema)（OID `1.3.6.1.4.1.11129.2.1.30`）將 CBOR 鍵 `8` 定義為選填的 `vb_state`。`orange` 表示裝置在**憑證佈建時**回報 Bootloader 已解鎖。裝置可能快取憑證，因此這個值可能與日後 Key Attestation 回報的開機狀態不同。
+**官方規格（`Upstream documented`）**　[AOSP 的 RKP 裝置資訊](https://android.googlesource.com/platform/hardware/interfaces/+/9b13077c4c0e2a45c49fe31cfe6029a117011b8e/security/rkp/aidl/android/hardware/security/keymint/DeviceInfo.aidl)分別記錄 Bootloader 鎖態（`bootloader_state`）與 Verified Boot 狀態（`vb_state`）。裝置上鎖後若採用使用者設定的信任根，[開機狀態可為 `yellow`](https://source.android.com/docs/security/features/verifiedboot/boot-flow)。僅憑回鎖無法推定 `green`。
 
-依 [Google Play Integrity 判定條件](https://developer.android.com/google/play/integrity/verdicts)，Android 13 以上裝置要取得 `MEETS_STRONG_INTEGRITY`，須符合 `MEETS_DEVICE_INTEGRITY`，且所有分割區（含 Android 系統與 vendor 分割區）都須在過去一年內取得安全性更新。
+[AOSP 憑證佈建資訊擴充欄位](https://source.android.com/docs/security/features/keystore/attestation?hl=en#provisioninginfo_extension_schema)（OID `1.3.6.1.4.1.11129.2.1.30`）將 CBOR 鍵 `8` 定義為選填的 `vb_state`。`orange` 表示裝置在**憑證佈建時**回報 Bootloader 已解鎖。裝置可能快取憑證，因此這個值可能與日後 Key Attestation 回報的開機狀態不同。
 
-**尚待確認（`Unverified`）**　本報告尚未獨立重現上述判定結果。佈建時的開機狀態無法證明裝置在執行期間是否曾取得臨時 root。公開資料也不足以確認 Google 是否單憑 `vb_state` 作出判定，或推論所有解鎖裝置都會遭拒簽、既有憑證已撤銷，或裝置端 KeyMint TA 已修補。
+依 [Google Play Integrity 判定條件](https://developer.android.com/google/play/integrity/verdicts)，Android 13 以上裝置要取得 `MEETS_STRONG_INTEGRITY`，須符合 `MEETS_DEVICE_INTEGRITY`，且所有分割區（含 Android 系統與 vendor 分割區）都須在過去一年內取得安全性更新。即使裝置符合條件，若發出請求的 App 未取得 Google Play 授權，系統仍會省略這個選填標籤。
+
+**尚待確認（`Unverified`）**　本專案尚未獨立重現貼文所述的判定結果。佈建時的開機狀態無法單獨證明執行期完整性，缺少標籤也無法證明 Google 僅依 `vb_state` 作出判定。公開資料不足以推論所有解鎖裝置都會遭拒簽、既有憑證已撤銷，或裝置端 KeyMint TA 已修補。
 
 ## 3. 裝置受影響清單
 
